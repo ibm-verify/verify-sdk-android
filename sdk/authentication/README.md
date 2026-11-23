@@ -139,10 +139,8 @@ lifecycleScope.launch {
         codeVerifier = codeVerifier
     )
         .onSuccess { tokenInfo ->
-            println("Access token: ${tokenInfo.accessToken}")
-            println("Refresh token: ${tokenInfo.refreshToken}")
-            println("ID token: ${tokenInfo.idToken}")
-            println("Expires in: ${tokenInfo.expiresIn} seconds")
+            println("Authorization succeeded. Token expires in: ${tokenInfo.expiresIn} seconds")
+            // Securely store tokenInfo in encrypted storage (never log raw tokens)
         }
         .onFailure { error ->
             println("Authorization failed: ${error.message}")
@@ -155,14 +153,16 @@ lifecycleScope.launch {
 For scenarios where the authorization code flow is not suitable:
 
 ```kotlin
+// Collect credentials from the user at runtime; never hardcode them in source.
 lifecycleScope.launch {
     oauthProvider.authorize(
         url = URL("https://your-server.com/oauth2/token"),
-        username = "user@example.com",
-        password = "password123"
+        username = usernameInput,
+        password = passwordInput // pragma: allowlist secret (runtime user input, not a literal)
     )
         .onSuccess { tokenInfo ->
-            println("Access token: ${tokenInfo.accessToken}")
+            println("Authentication succeeded. Token expires in: ${tokenInfo.expiresIn} seconds")
+            // Securely store tokenInfo in encrypted storage (never log raw tokens)
         }
         .onFailure { error ->
             println("Authentication failed: ${error.message}")
@@ -181,7 +181,8 @@ lifecycleScope.launch {
         refreshToken = tokenInfo.refreshToken
     )
         .onSuccess { newTokenInfo ->
-            println("New access token: ${newTokenInfo.accessToken}")
+            println("Token refresh succeeded. Token expires in: ${newTokenInfo.expiresIn} seconds")
+            // Securely store newTokenInfo in encrypted storage (never log raw tokens)
         }
         .onFailure { error ->
             println("Token refresh failed: ${error.message}")

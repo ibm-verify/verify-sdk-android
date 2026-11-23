@@ -63,8 +63,8 @@ val result = oauthProvider.authorize(
 )
 
 result.onSuccess { tokenInfo ->
-    println("Access token: ${tokenInfo.accessToken}")
     println("Token type: ${tokenInfo.tokenType}") // Should be "DPoP"
+    // Securely store tokenInfo in encrypted storage (never log raw tokens)
 }
 ```
 
@@ -74,15 +74,17 @@ result.onSuccess { tokenInfo ->
 // Enable DPoP
 oauthProvider.useDPoP = true
 
-// Perform authorization with username/password
+// Perform authorization with username/password.
+// Obtain credentials from user input at runtime; never hardcode them.
 val result = oauthProvider.authorize(
     url = tokenEndpointUrl,
-    username = "user@example.com",
-    password = "password123"
+    username = username,
+    password = password
 )
 
 result.onSuccess { tokenInfo ->
-    println("Access token: ${tokenInfo.accessToken}")
+    println("Authentication succeeded. Token expires in: ${tokenInfo.expiresIn} seconds")
+    // Securely store tokenInfo in encrypted storage (never log raw tokens)
 }
 ```
 
@@ -99,7 +101,8 @@ val result = oauthProvider.refresh(
 )
 
 result.onSuccess { newTokenInfo ->
-    println("New access token: ${newTokenInfo.accessToken}")
+    println("Token refresh succeeded. Token expires in: ${newTokenInfo.expiresIn} seconds")
+    // Securely store newTokenInfo in encrypted storage (never log raw tokens)
 }
 ```
 
