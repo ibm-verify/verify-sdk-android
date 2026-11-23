@@ -283,7 +283,7 @@ class CloudAuthenticatorService(
      * service.refreshToken(
      *     refreshToken = authenticator.token.refreshToken,
      *     accountName = "user@example.com",
-     *     pushToken = "fcm-token-abc123",
+     *     pushToken = currentFcmToken, // Obtained from FirebaseMessaging at runtime
      *     additionalData = null
      * ).onSuccess { newToken ->
      *     println("Token refreshed successfully")
