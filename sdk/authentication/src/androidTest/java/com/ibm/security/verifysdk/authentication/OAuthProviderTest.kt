@@ -106,7 +106,7 @@ internal class OAuthProviderTest {
         assertTrue(result.isSuccess)
         result.onSuccess { token ->
             assertEquals("Bearer", token.tokenType)
-            assertEquals("A7y0nh0aaDpz8g0aTcVVBnr6veTocbYLpH7K8Jqn", token.accessToken)
+            assertEquals("test_access_token", token.accessToken)
             assertEquals(7200, token.expiresIn)
         }
     }
@@ -163,7 +163,7 @@ internal class OAuthProviderTest {
         assertTrue(result.isSuccess)
         result.onSuccess { token ->
             assertEquals("Bearer", token.tokenType)
-            assertEquals("A7y0nh0aaDpz8g0aTcVVBnr6veTocbYLpH7K8Jqn", token.accessToken)
+            assertEquals("test_access_token", token.accessToken)
             assertEquals(7200, token.expiresIn)
         }
     }
@@ -189,7 +189,7 @@ internal class OAuthProviderTest {
         assertTrue(result.isSuccess)
         result.onSuccess { token ->
             assertEquals("Bearer", token.tokenType)
-            assertEquals("A7y0nh0aaDpz8g0aTcVVBnr6veTocbYLpH7K8Jqn", token.accessToken)
+            assertEquals("test_access_token", token.accessToken)
             assertEquals(7200, token.expiresIn)
         }
     }
@@ -241,7 +241,7 @@ internal class OAuthProviderTest {
 
         assertTrue(result.isSuccess)
         result.onSuccess { token ->
-            assertEquals("A7y0nh0aaDpz8g0aTcVVBnr6veTocbYLpH7K8Jqn", token.accessToken)
+            assertEquals("test_access_token", token.accessToken)
         }
     }
 
@@ -266,7 +266,7 @@ internal class OAuthProviderTest {
 
         assertTrue(result.isSuccess)
         result.onSuccess { token ->
-            assertEquals("A7y0nh0aaDpz8g0aTcVVBnr6veTocbYLpH7K8Jqn", token.accessToken)
+            assertEquals("test_access_token", token.accessToken)
         }
     }
 
@@ -299,7 +299,7 @@ internal class OAuthProviderTest {
 
         assertTrue(result.isSuccess)
         result.onSuccess { token ->
-            assertEquals("A7y0nh0aaDpz8g0aTcVVBnr6veTocbYLpH7K8Jqn", token.accessToken)
+            assertEquals("test_access_token", token.accessToken)
         }
     }
 
@@ -390,7 +390,7 @@ internal class OAuthProviderTest {
 
         assertTrue(result.isSuccess)
         result.onSuccess { token ->
-            assertEquals("A7y0nh0aaDpz8g0aTcVVBnr6veTocbYLpH7K8Jqn", token.accessToken)
+            assertEquals("test_access_token", token.accessToken)
         }
     }
 
@@ -422,7 +422,7 @@ internal class OAuthProviderTest {
 
         assertTrue(result.isSuccess)
         result.onSuccess { token ->
-            assertEquals("A7y0nh0aaDpz8g0aTcVVBnr6veTocbYLpH7K8Jqn", token.accessToken)
+            assertEquals("test_access_token", token.accessToken)
         }
     }
 
@@ -459,7 +459,7 @@ internal class OAuthProviderTest {
 
         assertTrue(result.isSuccess)
         result.onSuccess { token ->
-            assertEquals("A7y0nh0aaDpz8g0aTcVVBnr6veTocbYLpH7K8Jqn", token.accessToken)
+            assertEquals("test_access_token", token.accessToken)
         }
     }
 
@@ -531,7 +531,7 @@ internal class OAuthProviderTest {
 
         assertTrue(result.isSuccess)
         result.onSuccess {
-            assertEquals("A7y0nh0aaDpz8g0aTcVVBnr6veTocbYLpH7K8Jqn", it.accessToken)
+            assertEquals("test_access_token", it.accessToken)
             assertEquals(7200, it.expiresIn)
         }
     }
@@ -867,6 +867,8 @@ internal class OAuthProviderTest {
             requestStarted.complete(Unit)
             awaitCancellation()
         })
+        // Placeholder only; the MockEngine never sends it anywhere.
+        val dummyCredential = "dummy-test-value"
         var result: Result<*>? = null
         var cancellation: CancellationException? = null
 
@@ -876,7 +878,7 @@ internal class OAuthProviderTest {
                     httpClient = client,
                     url = URL("https://example.com/oauth2/token"),
                     username = "testuser@example.com",
-                    password = "secret"
+                    password = dummyCredential
                 )
             } catch (e: CancellationException) {
                 cancellation = e
@@ -1016,8 +1018,8 @@ internal class OAuthProviderTest {
 
     private val responseAuthorizeOk = """
         {
-           "access_token":"A7y0nh0aaDpz8g0aTcVVBnr6veTocbYLpH7K8Jqn",
-           "grant_id":"3cd86861-9e2e-4741-b828-0910beb2f5c9",
+           "access_token":"test_access_token",
+           "grant_id":"test_grant_id",
            "token_type":"Bearer",
            "expires_in":7200
         }
@@ -1025,8 +1027,8 @@ internal class OAuthProviderTest {
 
     private val responseRefreshOk = """
         {
-           "access_token":"A7y0nh0aaDpz8g0aTcVVBnr6veTocbYLpH7K8Jqn",
-           "grant_id":"3cd86861-9e2e-4741-b828-0910beb2f5c9",
+           "access_token":"test_access_token",
+           "grant_id":"test_grant_id",
            "token_type":"Bearer",
            "expires_in":7200
         }

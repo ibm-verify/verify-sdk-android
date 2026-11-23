@@ -229,9 +229,9 @@ class LocalMockAdaptiveService(private val returnType: MockHelpers.MockAdaptiveT
             "refresh_token_issued_at": "1420262924658",
             "expires_in": "1799",
             "token_type": "BearerToken",
-            "refresh_token": "fYACGW7OCPtCNDEnRSnqFlEgogboFPMm",
-            "client_id": "5jUAdGv9pBouF0wOH5keAVI35GBtx3dT",
-            "access_token": "2l4IQtZXbn5WBJdL6EF7uenOWRsi",
+            "refresh_token": "test_refresh_token",
+            "client_id": "test_client_id",
+            "access_token": "test_access_token",
             "organization_name": "My Happy Place",
             "refresh_token_expires_in": "86399"
         }
