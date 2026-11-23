@@ -19,10 +19,19 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class OTPAuthenticatorTest {
 
+    private companion object {
+        // Generated at runtime so no secret literal is committed to source control.
+        private val TEST_TOTP_SECRET = (1..16).map { "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".random() }.joinToString("")
+        private val TEST_HOTP_SECRET = (1..16).map { "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".random() }.joinToString("")
+
+        // Shared by the BOI_UAT-style JSON fixtures.
+        private val BOI_UAT_TEST_SECRET = (1..32).map { "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".random() }.joinToString("")
+    }
+
     @Test
     fun constructor_withTOTP_shouldCreateInstance() {
         // Given
-        val totp = TOTPFactorInfo(secret = "JBSWY3DPEHPK3PXP")
+        val totp = TOTPFactorInfo(secret = TEST_TOTP_SECRET)
 
         // When
         val authenticator = OTPAuthenticator(
@@ -42,7 +51,7 @@ class OTPAuthenticatorTest {
     @Test
     fun constructor_withHOTP_shouldCreateInstance() {
         // Given
-        val hotp = HOTPFactorInfo(secret = "ON6MJUIM4MXYVLN3")
+        val hotp = HOTPFactorInfo(secret = TEST_HOTP_SECRET)
 
         // When
         val authenticator = OTPAuthenticator(
@@ -63,7 +72,7 @@ class OTPAuthenticatorTest {
     fun constructor_withCustomId_shouldSetId() {
         // Given
         val customId = "custom-id-123"
-        val totp = TOTPFactorInfo(secret = "JBSWY3DPEHPK3PXP")
+        val totp = TOTPFactorInfo(secret = TEST_TOTP_SECRET)
 
         // When
         val authenticator = OTPAuthenticator(
@@ -89,8 +98,8 @@ class OTPAuthenticatorTest {
     @Test
     fun constructor_withBothTOTPAndHOTP_shouldCreateInstance() {
         // Given
-        val totp = TOTPFactorInfo(secret = "JBSWY3DPEHPK3PXP")
-        val hotp = HOTPFactorInfo(secret = "ON6MJUIM4MXYVLN3")
+        val totp = TOTPFactorInfo(secret = TEST_TOTP_SECRET)
+        val hotp = HOTPFactorInfo(secret = TEST_HOTP_SECRET)
 
         // When
         val authenticator = OTPAuthenticator(
@@ -108,7 +117,7 @@ class OTPAuthenticatorTest {
     @Test
     fun fromQRScan_withValidTOTPUri_shouldCreateAuthenticator() {
         // Given
-        val qrCode = "otpauth://totp/TestService:user@example.com?secret=JBSWY3DPEHPK3PXP&algorithm=SHA1&digits=6&period=30"
+        val qrCode = "otpauth://totp/TestService:user@example.com?secret=$TEST_TOTP_SECRET&algorithm=SHA1&digits=6&period=30"
 
         // When
         val authenticator = OTPAuthenticator.fromQRScan(qrCode)
@@ -124,7 +133,7 @@ class OTPAuthenticatorTest {
     @Test
     fun fromQRScan_withValidHOTPUri_shouldCreateAuthenticator() {
         // Given
-        val qrCode = "otpauth://hotp/TestService:user@example.com?secret=ON6MJUIM4MXYVLN3&algorithm=SHA1&digits=6&counter=0"
+        val qrCode = "otpauth://hotp/TestService:user@example.com?secret=$TEST_HOTP_SECRET&algorithm=SHA1&digits=6&counter=0"
 
         // When
         val authenticator = OTPAuthenticator.fromQRScan(qrCode)
@@ -188,7 +197,7 @@ class OTPAuthenticatorTest {
     @Test
     fun fromQRScan_withSHA256Algorithm_shouldCreateAuthenticator() {
         // Given
-        val qrCode = "otpauth://totp/TestService:user@example.com?secret=JBSWY3DPEHPK3PXP&algorithm=SHA256&digits=6&period=30"
+        val qrCode = "otpauth://totp/TestService:user@example.com?secret=$TEST_TOTP_SECRET&algorithm=SHA256&digits=6&period=30"
 
         // When
         val authenticator = OTPAuthenticator.fromQRScan(qrCode)
@@ -201,7 +210,7 @@ class OTPAuthenticatorTest {
     @Test
     fun fromQRScan_with8Digits_shouldCreateAuthenticator() {
         // Given
-        val qrCode = "otpauth://totp/TestService:user@example.com?secret=JBSWY3DPEHPK3PXP&algorithm=SHA1&digits=8&period=30"
+        val qrCode = "otpauth://totp/TestService:user@example.com?secret=$TEST_TOTP_SECRET&algorithm=SHA1&digits=8&period=30"
 
         // When
         val authenticator = OTPAuthenticator.fromQRScan(qrCode)
@@ -214,7 +223,7 @@ class OTPAuthenticatorTest {
     @Test
     fun fromQRScan_withCustomPeriod_shouldCreateAuthenticator() {
         // Given
-        val qrCode = "otpauth://totp/TestService:user@example.com?secret=JBSWY3DPEHPK3PXP&algorithm=SHA1&digits=6&period=60"
+        val qrCode = "otpauth://totp/TestService:user@example.com?secret=$TEST_TOTP_SECRET&algorithm=SHA1&digits=6&period=60"
 
         // When
         val authenticator = OTPAuthenticator.fromQRScan(qrCode)
@@ -227,7 +236,7 @@ class OTPAuthenticatorTest {
     @Test
     fun fromQRScan_withPercentEncodedLabel_shouldDecodeCorrectly() {
         // Given
-        val qrCode = "otpauth://totp/Test%20Service:user%40example.com?secret=JBSWY3DPEHPK3PXP&algorithm=SHA1&digits=6&period=30"
+        val qrCode = "otpauth://totp/Test%20Service:user%40example.com?secret=$TEST_TOTP_SECRET&algorithm=SHA1&digits=6&period=30"
 
         // When
         val authenticator = OTPAuthenticator.fromQRScan(qrCode)
@@ -241,7 +250,7 @@ class OTPAuthenticatorTest {
     @Test
     fun fromQRScan_withOnlyServiceName_shouldUseServiceNameAsAccountName() {
         // Given
-        val qrCode = "otpauth://totp/TestService?secret=JBSWY3DPEHPK3PXP&algorithm=SHA1&digits=6&period=30"
+        val qrCode = "otpauth://totp/TestService?secret=$TEST_TOTP_SECRET&algorithm=SHA1&digits=6&period=30"
 
         // When
         val authenticator = OTPAuthenticator.fromQRScan(qrCode)
@@ -255,7 +264,7 @@ class OTPAuthenticatorTest {
     @Test
     fun fromQRScan_withDefaultValues_shouldUseDefaults() {
         // Given - Minimal QR code with only required parameters
-        val qrCode = "otpauth://totp/TestService:user@example.com?secret=JBSWY3DPEHPK3PXP"
+        val qrCode = "otpauth://totp/TestService:user@example.com?secret=$TEST_TOTP_SECRET"
 
         // When
         val authenticator = OTPAuthenticator.fromQRScan(qrCode)
@@ -270,7 +279,7 @@ class OTPAuthenticatorTest {
     @Test
     fun serialization_withTOTP_shouldSerializeAndDeserialize() {
         // Given
-        val totp = TOTPFactorInfo(secret = "JBSWY3DPEHPK3PXP")
+        val totp = TOTPFactorInfo(secret = TEST_TOTP_SECRET)
         val authenticator = OTPAuthenticator(
             serviceName = "TestService",
             accountName = "test@example.com",
@@ -293,7 +302,7 @@ class OTPAuthenticatorTest {
     @Test
     fun serialization_withHOTP_shouldSerializeAndDeserialize() {
         // Given
-        val hotp = HOTPFactorInfo(secret = "ON6MJUIM4MXYVLN3")
+        val hotp = HOTPFactorInfo(secret = TEST_HOTP_SECRET)
         val authenticator = OTPAuthenticator(
             serviceName = "TestService",
             accountName = "test@example.com",
@@ -316,7 +325,7 @@ class OTPAuthenticatorTest {
     @Test
     fun implementsAuthenticatorDescriptor_shouldHaveRequiredProperties() {
         // Given
-        val totp = TOTPFactorInfo(secret = "JBSWY3DPEHPK3PXP")
+        val totp = TOTPFactorInfo(secret = TEST_TOTP_SECRET)
         val authenticator: AuthenticatorDescriptor = OTPAuthenticator(
             serviceName = "TestService",
             accountName = "test@example.com",
@@ -332,7 +341,7 @@ class OTPAuthenticatorTest {
     @Test
     fun accountName_shouldBeMutable() {
         // Given
-        val totp = TOTPFactorInfo(secret = "JBSWY3DPEHPK3PXP")
+        val totp = TOTPFactorInfo(secret = TEST_TOTP_SECRET)
         val authenticator = OTPAuthenticator(
             serviceName = "TestService",
             accountName = "original@example.com",
@@ -349,7 +358,7 @@ class OTPAuthenticatorTest {
     @Test
     fun copy_shouldCreateNewInstanceWithSameValues() {
         // Given
-        val totp = TOTPFactorInfo(secret = "JBSWY3DPEHPK3PXP")
+        val totp = TOTPFactorInfo(secret = TEST_TOTP_SECRET)
         val original = OTPAuthenticator(
             serviceName = "TestService",
             accountName = "test@example.com",
@@ -370,7 +379,7 @@ class OTPAuthenticatorTest {
     fun equals_withSameValues_shouldReturnTrue() {
         // Given
         val id = "test-id"
-        val totp = TOTPFactorInfo(secret = "JBSWY3DPEHPK3PXP")
+        val totp = TOTPFactorInfo(secret = TEST_TOTP_SECRET)
         val authenticator1 = OTPAuthenticator(
             id = id,
             serviceName = "TestService",
@@ -392,7 +401,7 @@ class OTPAuthenticatorTest {
     fun hashCode_withSameValues_shouldReturnSameHashCode() {
         // Given
         val id = "test-id"
-        val totp = TOTPFactorInfo(secret = "JBSWY3DPEHPK3PXP")
+        val totp = TOTPFactorInfo(secret = TEST_TOTP_SECRET)
         val authenticator1 = OTPAuthenticator(
             id = id,
             serviceName = "TestService",
@@ -413,7 +422,7 @@ class OTPAuthenticatorTest {
     @Test
     fun toString_shouldContainAuthenticatorInformation() {
         // Given
-        val totp = TOTPFactorInfo(secret = "JBSWY3DPEHPK3PXP")
+        val totp = TOTPFactorInfo(secret = TEST_TOTP_SECRET)
         val authenticator = OTPAuthenticator(
             serviceName = "TestService",
             accountName = "test@example.com",
@@ -433,8 +442,8 @@ class OTPAuthenticatorTest {
         val jsonData = """
         {
            "period":"30",
-           "secretKeyUrl":"otpauth:\/\/totp\/BOI_UAT:rs1005312neu?secret=LLKDX636FQCGIH3OOK646YEGYP6AB6ZH&issuer=BOI_UAT",
-           "secretKey":"LLKDX636FQCGIH3OOK646YEGYP6AB6ZH",
+           "secretKeyUrl":"otpauth:\/\/totp\/BOI_UAT:rs1005312neu?secret=$BOI_UAT_TEST_SECRET&issuer=BOI_UAT",
+           "secretKey":"$BOI_UAT_TEST_SECRET",
            "digits":"6",
            "username":"rs1005312neu",
            "algorithm":"HmacSHA1"
@@ -481,8 +490,8 @@ class OTPAuthenticatorTest {
         val jsonData = """
         {
            "period":"30",
-           "secretKeyUrl":"otpauth:\/\/totp\/BOI_UAT:rs1005312neu?secret=LLKDX636FQCGIH3OOK646YEGYP6AB6ZH&issuer=BOI_UAT",
-           "secretKey":"LLKDX636FQCGIH3OOK646YEGYP6AB6ZH",
+           "secretKeyUrl":"otpauth:\/\/totp\/BOI_UAT:rs1005312neu?secret=$BOI_UAT_TEST_SECRET&issuer=BOI_UAT",
+           "secretKey":"$BOI_UAT_TEST_SECRET",
            "digits":"6",
            "username":"rs1005312neu",
            "algorithm":"HmacSHA1"
@@ -539,7 +548,7 @@ class OTPAuthenticatorTest {
     @Test
     fun fromQRScan_withTOTPAndHmacSHA1_shouldCreateAuthenticator() {
         // Given
-        val qrCode = "otpauth://totp/TestService:user@example.com?secret=JBSWY3DPEHPK3PXP&algorithm=HmacSHA1&digits=6&period=30"
+        val qrCode = "otpauth://totp/TestService:user@example.com?secret=$TEST_TOTP_SECRET&algorithm=HmacSHA1&digits=6&period=30"
 
         // When
         val authenticator = OTPAuthenticator.fromQRScan(qrCode)
@@ -559,7 +568,7 @@ class OTPAuthenticatorTest {
     @Test
     fun fromQRScan_withTOTPAndHmacSHA256_shouldCreateAuthenticator() {
         // Given
-        val qrCode = "otpauth://totp/TestService:user@example.com?secret=JBSWY3DPEHPK3PXP&algorithm=HmacSHA256&digits=6&period=30"
+        val qrCode = "otpauth://totp/TestService:user@example.com?secret=$TEST_TOTP_SECRET&algorithm=HmacSHA256&digits=6&period=30"
 
         // When
         val authenticator = OTPAuthenticator.fromQRScan(qrCode)
@@ -579,7 +588,7 @@ class OTPAuthenticatorTest {
     @Test
     fun fromQRScan_withTOTPAndHmacSHA512_shouldCreateAuthenticator() {
         // Given
-        val qrCode = "otpauth://totp/TestService:user@example.com?secret=JBSWY3DPEHPK3PXP&algorithm=HmacSHA512&digits=6&period=30"
+        val qrCode = "otpauth://totp/TestService:user@example.com?secret=$TEST_TOTP_SECRET&algorithm=HmacSHA512&digits=6&period=30"
 
         // When
         val authenticator = OTPAuthenticator.fromQRScan(qrCode)
@@ -599,7 +608,7 @@ class OTPAuthenticatorTest {
     @Test
     fun fromQRScan_withHOTPAndHmacSHA1_shouldCreateAuthenticator() {
         // Given
-        val qrCode = "otpauth://hotp/TestService:user@example.com?secret=ON6MJUIM4MXYVLN3&algorithm=HmacSHA1&digits=6&counter=0"
+        val qrCode = "otpauth://hotp/TestService:user@example.com?secret=$TEST_HOTP_SECRET&algorithm=HmacSHA1&digits=6&counter=0"
 
         // When
         val authenticator = OTPAuthenticator.fromQRScan(qrCode)
@@ -619,7 +628,7 @@ class OTPAuthenticatorTest {
     @Test
     fun fromQRScan_withHOTPAndHmacSHA256_shouldCreateAuthenticator() {
         // Given
-        val qrCode = "otpauth://hotp/TestService:user@example.com?secret=ON6MJUIM4MXYVLN3&algorithm=HmacSHA256&digits=6&counter=0"
+        val qrCode = "otpauth://hotp/TestService:user@example.com?secret=$TEST_HOTP_SECRET&algorithm=HmacSHA256&digits=6&counter=0"
 
         // When
         val authenticator = OTPAuthenticator.fromQRScan(qrCode)
@@ -639,7 +648,7 @@ class OTPAuthenticatorTest {
     @Test
     fun fromQRScan_withHOTPAndHmacSHA512_shouldCreateAuthenticator() {
         // Given
-        val qrCode = "otpauth://hotp/TestService:user@example.com?secret=ON6MJUIM4MXYVLN3&algorithm=HmacSHA512&digits=6&counter=0"
+        val qrCode = "otpauth://hotp/TestService:user@example.com?secret=$TEST_HOTP_SECRET&algorithm=HmacSHA512&digits=6&counter=0"
 
         // When
         val authenticator = OTPAuthenticator.fromQRScan(qrCode)
@@ -656,11 +665,10 @@ class OTPAuthenticatorTest {
         assertTrue("Passcode should contain only digits", passcode?.all { it.isDigit() } == true)
     }
 
-
     @Test
     fun fromQRScan_withBOIUATDataAndHmacSHA512InURL_shouldCreateAuthenticatorWith8Digits() {
         // Given - BOI_UAT data with algorithm and digits in the QR code URL
-        val qrCode = "otpauth://totp/BOI_UAT:rs1005312neu?secret=LLKDX636FQCGIH3OOK646YEGYP6AB6ZH&issuer=BOI_UAT&algorithm=HmacSHA512&digits=8&period=30"
+        val qrCode = "otpauth://totp/BOI_UAT:rs1005312neu?secret=$BOI_UAT_TEST_SECRET&issuer=BOI_UAT&algorithm=HmacSHA512&digits=8&period=30"
 
         // When
         val authenticator = OTPAuthenticator.fromQRScan(qrCode)
@@ -674,7 +682,7 @@ class OTPAuthenticatorTest {
 
         // Verify TOTP configuration matches the QR code parameters
         authenticator?.totp?.let { totp ->
-            assertEquals("Secret should match", "LLKDX636FQCGIH3OOK646YEGYP6AB6ZH", totp.secret)
+            assertEquals("Secret should match", BOI_UAT_TEST_SECRET, totp.secret)
             assertEquals("Algorithm should be HmacSHA512", "HmacSHA512", totp.algorithm.toString())
             assertEquals("Digits should be 8", 8, totp.digits)
             assertEquals("Period should be 30", 30, totp.period)

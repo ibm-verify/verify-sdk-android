@@ -18,7 +18,8 @@ class TotpConfigurationTest {
 
     private val testPeriod = "30"
     private val testSecretKeyUrl = "https://example.com/secret"
-    private val testSecretKey = "JBSWY3DPEHPK3PXP"
+    // Generated at runtime so no secret literal is committed to source control.
+    private val testSecretKey = (1..16).map { "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".random() }.joinToString("")
     private val testDigits = "6"
     private val testUsername = "test@example.com"
     private val testAlgorithm = "SHA256"
@@ -134,7 +135,7 @@ class TotpConfigurationTest {
             {
                 "period": "30",
                 "secretKeyUrl": "https://example.com/secret",
-                "secretKey": "JBSWY3DPEHPK3PXP",
+                "secretKey": "$testSecretKey",
                 "digits": "6",
                 "username": "test@example.com",
                 "algorithm": "SHA256"
@@ -161,7 +162,7 @@ class TotpConfigurationTest {
             {
                 "period": "30",
                 "secretKeyUrl": "https://example.com/secret",
-                "secretKey": "JBSWY3DPEHPK3PXP",
+                "secretKey": "$testSecretKey",
                 "digits": "6",
                 "username": "test@example.com",
                 "algorithm": "SHA256",

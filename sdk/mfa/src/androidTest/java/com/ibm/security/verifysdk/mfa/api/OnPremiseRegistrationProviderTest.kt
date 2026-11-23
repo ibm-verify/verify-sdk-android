@@ -48,6 +48,11 @@ import kotlin.test.assertNotEquals
 @RunWith(AndroidJUnit4::class)
 class OnPremiseRegistrationProviderTest {
 
+    private companion object {
+        /** Dummy Base32 TOTP seed used only for mocked responses; not a real credential. */
+        const val TEST_TOTP_SECRET = "JBSWY3DPEHPK3PXP" // pragma: allowlist secret
+    }
+
     @Before
     fun setUp() {
         ContextHelper.init(InstrumentationRegistry.getInstrumentation().targetContext)
@@ -1673,8 +1678,8 @@ class OnPremiseRegistrationProviderTest {
                         content = """
                         {
                           "period": "30",
-                          "secretKeyUrl": "otpauth://totp/TestService:user@example.com?secret=JBSWY3DPEHPK3PXP&issuer=TestService",
-                          "secretKey": "JBSWY3DPEHPK3PXP",
+                          "secretKeyUrl": "otpauth://totp/TestService:user@example.com?secret=$TEST_TOTP_SECRET&issuer=TestService",
+                          "secretKey": "$TEST_TOTP_SECRET",
                           "digits": "6",
                           "username": "user@example.com",
                           "algorithm": "HmacSHA1"
@@ -1707,7 +1712,7 @@ class OnPremiseRegistrationProviderTest {
         
         assertNotNull("OTP authenticator should be created", otpAuthenticator)
         assertNotNull("TOTP should be present", otpAuthenticator.totp)
-        assertEquals("JBSWY3DPEHPK3PXP", otpAuthenticator.totp?.secret)
+        assertEquals(TEST_TOTP_SECRET, otpAuthenticator.totp?.secret)
         assertEquals(6, otpAuthenticator.totp?.digits)
         assertEquals(30, otpAuthenticator.totp?.period)
 
@@ -1773,8 +1778,8 @@ class OnPremiseRegistrationProviderTest {
                         content = """
                         {
                           "period": "30",
-                          "secretKeyUrl": "otpauth://totp/TestService:user@example.com?secret=JBSWY3DPEHPK3PXP&issuer=TestService&digits=8",
-                          "secretKey": "JBSWY3DPEHPK3PXP",
+                          "secretKeyUrl": "otpauth://totp/TestService:user@example.com?secret=$TEST_TOTP_SECRET&issuer=TestService&digits=8",
+                          "secretKey": "$TEST_TOTP_SECRET",
                           "digits": "6",
                           "username": "user@example.com",
                           "algorithm": "HmacSHA1"
@@ -1872,8 +1877,8 @@ class OnPremiseRegistrationProviderTest {
                         content = """
                         {
                           "period": "30",
-                          "secretKeyUrl": "otpauth://totp/TestService:user@example.com?secret=JBSWY3DPEHPK3PXP&issuer=TestService&period=60",
-                          "secretKey": "JBSWY3DPEHPK3PXP",
+                          "secretKeyUrl": "otpauth://totp/TestService:user@example.com?secret=$TEST_TOTP_SECRET&issuer=TestService&period=60",
+                          "secretKey": "$TEST_TOTP_SECRET",
                           "digits": "6",
                           "username": "user@example.com",
                           "algorithm": "HmacSHA1"
@@ -1971,8 +1976,8 @@ class OnPremiseRegistrationProviderTest {
                         content = """
                         {
                           "period": "30",
-                          "secretKeyUrl": "otpauth://totp/TestService:user@example.com?secret=JBSWY3DPEHPK3PXP&issuer=TestService&algorithm=SHA256",
-                          "secretKey": "JBSWY3DPEHPK3PXP",
+                          "secretKeyUrl": "otpauth://totp/TestService:user@example.com?secret=$TEST_TOTP_SECRET&issuer=TestService&algorithm=SHA256",
+                          "secretKey": "$TEST_TOTP_SECRET",
                           "digits": "6",
                           "username": "user@example.com",
                           "algorithm": "HmacSHA1"
@@ -2071,8 +2076,8 @@ class OnPremiseRegistrationProviderTest {
                         content = """
                         {
                           "period": "30",
-                          "secretKeyUrl": "otpauth://totp/TestService:user@example.com?secret=JBSWY3DPEHPK3PXP&issuer=TestService&digits=8&period=60&algorithm=SHA512",
-                          "secretKey": "JBSWY3DPEHPK3PXP",
+                          "secretKeyUrl": "otpauth://totp/TestService:user@example.com?secret=$TEST_TOTP_SECRET&issuer=TestService&digits=8&period=60&algorithm=SHA512",
+                          "secretKey": "$TEST_TOTP_SECRET",
                           "digits": "6",
                           "username": "user@example.com",
                           "algorithm": "HmacSHA1"
@@ -2176,8 +2181,8 @@ class OnPremiseRegistrationProviderTest {
                         content = """
                         {
                            "period":"30",
-                           "secretKeyUrl":"otpauth://totp/BOI_UAT:rs1005312neu?secret=LLKDX636FQCGIH3OOK646YEGYP6AB6ZH&issuer=BOI_UAT&algorithm=SHA512&digits=8",
-                           "secretKey":"LLKDX636FQCGIH3OOK646YEGYP6AB6ZH",
+                           "secretKeyUrl":"otpauth://totp/BOI_UAT:rs1005312neu?secret=${TEST_TOTP_SECRET}&issuer=BOI_UAT&algorithm=SHA512&digits=8",
+                           "secretKey":"${TEST_TOTP_SECRET}",
                            "digits":"8",
                            "username":"rs1005312neu",
                            "algorithm":"HmacSHA512"
@@ -2216,7 +2221,7 @@ class OnPremiseRegistrationProviderTest {
         
         // Verify TOTP configuration from secretKeyUrl (which includes algorithm and digits)
         otpAuthenticator.totp?.let { totp ->
-            assertEquals("LLKDX636FQCGIH3OOK646YEGYP6AB6ZH", totp.secret)
+            assertEquals(TEST_TOTP_SECRET, totp.secret)
             assertEquals(8, totp.digits)
             assertEquals(30, totp.period)
             assertEquals(com.ibm.security.verifysdk.mfa.HashAlgorithmType.SHA512, totp.algorithm)
