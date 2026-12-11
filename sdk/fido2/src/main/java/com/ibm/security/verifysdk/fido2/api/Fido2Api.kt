@@ -398,7 +398,7 @@ class Fido2Api : BaseApi() {
                 }
 
                 is BiometricPromptResult.Failure -> {
-                    println("Error: ${authenticationResult.errorCode} - ${authenticationResult.errorMessage}")
+                    // Unchanged behaviour: no "sig" entry is added. The previous println only wrote to stdout.
                 }
             }
         }
@@ -543,7 +543,7 @@ class Fido2Api : BaseApi() {
                 }
 
                 is BiometricPromptResult.Failure -> {
-                    println("Error: ${authenticationResult.errorCode} - ${authenticationResult.errorMessage}")
+                    // Unchanged behaviour: the signature stays empty. The previous println only wrote to stdout.
                 }
             }
         }
