@@ -10,9 +10,7 @@ import android.security.keystore.KeyProperties
 import android.security.keystore.StrongBoxUnavailableException
 import android.util.Base64
 import androidx.biometric.BiometricPrompt
-import com.ibm.security.verifysdk.core.extension.entering
-import com.ibm.security.verifysdk.core.extension.exiting
-import org.slf4j.LoggerFactory
+import com.ibm.security.verifysdk.core.logging.logger
 import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.KeyStoreException
@@ -91,7 +89,7 @@ import javax.crypto.spec.GCMParameterSpec
 @Suppress("BooleanMethodIsAlwaysInverted")
 object KeystoreHelper {
 
-    private val log = LoggerFactory.getLogger(javaClass)
+    private val log = logger(KeystoreHelper::class.java)
 
     var keystoreType = "AndroidKeyStore"
         set(value) {
@@ -155,7 +153,7 @@ object KeystoreHelper {
 
         lateinit var digest: String
 
-        log.entering()
+        log.v { "Entering" }
 
         try {
             if ((algorithm in supportedAlgorithmsSigning).not()) {
@@ -173,7 +171,7 @@ object KeystoreHelper {
 
             if (keyStore.containsAlias(keyName)) {
                 keyStore.deleteEntry(keyName)
-                log.warn("Existing key `$keyName` deleted")
+                log.w { "Existing key `$keyName` deleted" }
             }
 
             if (algorithm == "SHA1withRSA") {
@@ -237,7 +235,7 @@ object KeystoreHelper {
                 return keyStore.getCertificate(keyName).publicKey
             }
         } finally {
-            log.exiting()
+            log.v { "Exiting" }
         }
     }
 
@@ -313,29 +311,29 @@ object KeystoreHelper {
      * @throws Exception if key generation fails for reasons other than StrongBox unavailability
      */
     fun generateAESKey(keyAlias: String, useStrongBox: Boolean = true): SecretKey {
-        log.entering()
+        log.v { "Entering" }
 
         try {
             return if (useStrongBox) {
                 try {
-                    log.debug("Attempting to generate AES key with StrongBox backing for alias: $keyAlias")
+                    log.d { "Attempting to generate AES key with StrongBox backing for alias: $keyAlias" }
                     generateAESKeyInternal(keyAlias, isStrongBoxBacked = true)
                 } catch (e: Exception) {
                     // Check if the exception is related to StrongBox unavailability
                     if (isStrongBoxException(e)) {
-                        log.warn("StrongBox not available, falling back to standard KeyStore", e)
+                        log.w(e) { "StrongBox not available, falling back to standard KeyStore" }
                         generateAESKeyInternal(keyAlias, isStrongBoxBacked = false)
                     } else {
-                        log.error("Failed to generate AES key with StrongBox", e)
+                        log.e(e) { "Failed to generate AES key with StrongBox" }
                         throw e
                     }
                 }
             } else {
-                log.debug("Generating AES key without StrongBox backing for alias: $keyAlias")
+                log.d { "Generating AES key without StrongBox backing for alias: $keyAlias" }
                 generateAESKeyInternal(keyAlias, isStrongBoxBacked = false)
             }
         } finally {
-            log.exiting()
+            log.v { "Exiting" }
         }
     }
 
@@ -370,7 +368,7 @@ object KeystoreHelper {
         keyGenerator.init(keyGenParameterSpec)
         val key = keyGenerator.generateKey()
 
-        log.debug("Successfully generated AES key with alias: $keyAlias, StrongBox: $isStrongBoxBacked")
+        log.d { "Successfully generated AES key with alias: $keyAlias, StrongBox: $isStrongBoxBacked" }
         return key
     }
 
@@ -403,12 +401,12 @@ object KeystoreHelper {
      * @return The SecretKey (existing or newly generated)
      */
     fun getOrCreateAESKey(keyAlias: String, useStrongBox: Boolean = true): SecretKey {
-        log.entering()
+        log.v { "Entering" }
 
         try {
             return getSecretKey(keyAlias) ?: generateAESKey(keyAlias, useStrongBox)
         } finally {
-            log.exiting()
+            log.v { "Exiting" }
         }
     }
 
@@ -419,13 +417,13 @@ object KeystoreHelper {
      */
     @Throws(KeyStoreException::class)
     fun deleteKeyPair(keyName: String) {
-        log.entering()
+        log.v { "Entering" }
         try {
             val keyStore = KeyStore.getInstance(keystoreType)
             keyStore.load(null)
             keyStore.deleteEntry(keyName)
         } finally {
-            log.exiting()
+            log.v { "Exiting" }
         }
     }
 
@@ -440,7 +438,7 @@ object KeystoreHelper {
      * @return true if the key was successfully deleted, false if key not found or deletion failed
      */
     fun deleteKey(keyAlias: String): Boolean {
-        log.entering()
+        log.v { "Entering" }
 
         try {
             val keyStore = KeyStore.getInstance(keystoreType)
@@ -448,17 +446,17 @@ object KeystoreHelper {
 
             if (keyStore.containsAlias(keyAlias)) {
                 keyStore.deleteEntry(keyAlias)
-                log.debug("Successfully deleted key with alias: $keyAlias")
+                log.d { "Successfully deleted key with alias: $keyAlias" }
                 return true
             } else {
-                log.warn("Key with alias $keyAlias not found, nothing to delete")
+                log.w { "Key with alias $keyAlias not found, nothing to delete" }
                 return false
             }
         } catch (e: Exception) {
-            log.error("Failed to delete key with alias: $keyAlias", e)
+            log.e(e) { "Failed to delete key with alias: $keyAlias" }
             return false
         } finally {
-            log.exiting()
+            log.v { "Exiting" }
         }
     }
 
@@ -472,7 +470,7 @@ object KeystoreHelper {
      */
     fun exportPublicKey(keyName: String, base64EncodingOption: Int = Base64.DEFAULT): String? {
 
-        log.entering()
+        log.v { "Entering" }
 
         try {
             var key: String? = null
@@ -488,7 +486,7 @@ object KeystoreHelper {
 
             return key
         } finally {
-            log.exiting()
+            log.v { "Exiting" }
         }
     }
 
@@ -502,7 +500,7 @@ object KeystoreHelper {
      */
     fun exists(keyName: String): Boolean {
 
-        log.entering()
+        log.v { "Entering" }
 
         try {
             KeyStore.getInstance(keystoreType).let { keyStore ->
@@ -510,7 +508,7 @@ object KeystoreHelper {
                 return keyStore.containsAlias(keyName)
             }
         } finally {
-            log.exiting()
+            log.v { "Exiting" }
         }
     }
 
@@ -523,7 +521,7 @@ object KeystoreHelper {
      */
     fun getPrivateKey(keyName: String): PrivateKey? {
 
-        log.entering()
+        log.v { "Entering" }
 
         try {
             var key: PrivateKey? = null
@@ -536,13 +534,13 @@ object KeystoreHelper {
 
             return key
         } finally {
-            log.exiting()
+            log.v { "Exiting" }
         }
     }
 
     fun getSecretKey(keyName: String): SecretKey? {
 
-        log.entering()
+        log.v { "Entering" }
 
         try {
             var key: SecretKey? = null
@@ -555,7 +553,7 @@ object KeystoreHelper {
 
             return key
         } finally {
-            log.exiting()
+            log.v { "Exiting" }
         }
     }
 
@@ -599,7 +597,7 @@ object KeystoreHelper {
             }
 
             else -> {
-                log.warn("Unsupported data type for signing: ${dataToSign?.javaClass?.simpleName}")
+                log.w { "Unsupported data type for signing: ${dataToSign?.javaClass?.simpleName}" }
                 null
             }
         }
@@ -613,7 +611,7 @@ object KeystoreHelper {
         base64EncodingOption: Int = Base64.DEFAULT
     ): T? {
 
-        log.entering()
+        log.v { "Entering" }
 
         try {
             return Signature.getInstance(algorithm).let { signature ->
@@ -623,7 +621,7 @@ object KeystoreHelper {
                 }
             }
         } finally {
-            log.exiting()
+            log.v { "Exiting" }
         }
     }
 
@@ -634,14 +632,14 @@ object KeystoreHelper {
         base64EncodingOption: Int = Base64.DEFAULT
     ): T? {
 
-        log.entering()
+        log.v { "Entering" }
 
         try {
             return cryptoObject.signature?.let { signature ->
                 performSigning(signature, dataToSign, base64EncodingOption)
             }
         } finally {
-            log.exiting()
+            log.v { "Exiting" }
         }
     }
 
@@ -663,7 +661,7 @@ object KeystoreHelper {
      */
     fun getCryptoObject(keyName: String, algorithm: String): BiometricPrompt.CryptoObject? {
 
-        log.entering()
+        log.v { "Entering" }
 
         try {
             return getPrivateKey(keyName)?.let { privateKey ->
@@ -672,7 +670,7 @@ object KeystoreHelper {
                 BiometricPrompt.CryptoObject(signature)
             }
         } finally {
-            log.exiting()
+            log.v { "Exiting" }
         }
     }
 

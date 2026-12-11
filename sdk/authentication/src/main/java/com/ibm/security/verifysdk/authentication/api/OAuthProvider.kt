@@ -25,7 +25,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.formUrlEncode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
-import org.slf4j.LoggerFactory
 import java.net.MalformedURLException
 import java.net.URL
 import javax.net.ssl.HostnameVerifier
@@ -50,8 +49,6 @@ import kotlin.coroutines.resume
  */
 @Suppress("unused")
 class OAuthProvider(val clientId: String, val clientSecret: String? = null) : BaseApi() {
-
-    private val log = LoggerFactory.getLogger(javaClass)
 
     /**
      * If set to `true`, SSL validation checks will be disabled.

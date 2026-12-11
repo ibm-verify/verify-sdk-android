@@ -6,8 +6,7 @@ package com.ibm.security.verifysdk.authentication
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
-import android.util.Log
-import com.ibm.security.verifysdk.core.extension.logDebug
+import com.ibm.security.verifysdk.core.logging.logger
 import org.jose4j.jwk.RsaJsonWebKey
 import org.jose4j.jws.JsonWebSignature
 import org.jose4j.jwt.JwtClaims
@@ -33,7 +32,7 @@ import java.security.spec.RSAKeyGenParameterSpec
 class DPoPHelper {
 
     companion object {
-        private const val TAG = "DPoPHelper"
+        private val log = logger(DPoPHelper::class.java, "DPoPHelper")
         
         /**
          * Default key alias used for DPoP key storage in Android KeyStore.
@@ -91,7 +90,7 @@ class DPoPHelper {
                 jws.setHeader("typ", "dpop+jwt")
 
                 val jwt = jws.compactSerialization
-                logDebug(TAG) { "Generated DPoP proof" }
+                log.d { "Generated DPoP proof" }
                 jwt
             } catch (e: JoseException) {
                 throw RuntimeException("Failed to generate DPoP token", e)
@@ -125,7 +124,7 @@ class DPoPHelper {
          */
         private fun getRsaSigningKey(keyAlias: String): Key {
             if (keyStore.containsAlias(keyAlias)) {
-                Log.d(TAG, "Key $keyAlias found in KeyStore")
+                log.d { "Key $keyAlias found in KeyStore" }
             } else {
                 val keyGenParameterSpec = KeyGenParameterSpec.Builder(
                     keyAlias,
@@ -142,7 +141,7 @@ class DPoPHelper {
                 )
                 keyPairGenerator.initialize(keyGenParameterSpec)
                 keyPairGenerator.generateKeyPair()
-                Log.d(TAG, "Key $keyAlias generated")
+                log.d { "Key $keyAlias generated" }
             }
 
             return keyStore.getKey(keyAlias, null)
@@ -159,7 +158,7 @@ class DPoPHelper {
         fun deleteKey(keyAlias: String = DEFAULT_KEY_ALIAS) {
             if (keyStore.containsAlias(keyAlias)) {
                 keyStore.deleteEntry(keyAlias)
-                Log.d(TAG, "Key $keyAlias deleted from KeyStore")
+                log.d { "Key $keyAlias deleted from KeyStore" }
             }
         }
 
