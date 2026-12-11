@@ -4,7 +4,9 @@
 
 package com.ibm.security.verifysdk.core.helper
 
-import com.ibm.security.verifysdk.core.BuildConfig
+import com.ibm.security.verifysdk.core.logging.VerifyLogLevel
+import com.ibm.security.verifysdk.core.logging.VerifyLogging
+import com.ibm.security.verifysdk.core.logging.logger
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.HttpClientEngine
@@ -30,6 +32,8 @@ import kotlin.coroutines.cancellation.CancellationException
 
 @Suppress("MemberVisibilityCanBePrivate")
 object NetworkHelper {
+
+    private val log = logger(NetworkHelper::class.java)
 
     @Volatile
     private var client: HttpClient? = null
@@ -57,6 +61,12 @@ object NetworkHelper {
     var followRedirects = true
     var followSslRedirects = true
     var customInterceptor: Interceptor? = null
+    /**
+     * Optional OkHttp logging interceptor supplied by the host application.
+     *
+     * Note: [customLoggingInterceptor] is configured directly on the underlying OkHttp client and
+     * is not subject to SDK header sanitization.
+     */
     var customLoggingInterceptor: HttpLoggingInterceptor? = null
     var certificatePinner: CertificatePinner? = null
 
@@ -377,8 +387,8 @@ object NetworkHelper {
 
     private fun buildClient(httpClientEngine: HttpClientEngine?): HttpClient {
 
-        if (!BuildConfig.DEBUG && logLevel == LogLevel.ALL) {
-            println("LogLevel.All should not be used in production!")
+        if (logLevel == LogLevel.ALL || logLevel == LogLevel.BODY) {
+            log.w { "LogLevel.$logLevel logs full HTTP message content and should not be used in production" }
         }
 
         return httpClientEngine?.let { engine ->
@@ -401,7 +411,14 @@ object NetworkHelper {
 
     private fun HttpClientConfig<*>.configureClient() {
         install(Logging) {
-            logger = this@NetworkHelper.logger
+            val configuredLogger = this@NetworkHelper.logger
+            logger = object : Logger {
+                override fun log(message: String) {
+                    if (VerifyLogging.level != VerifyLogLevel.NONE) {
+                        configuredLogger.log(message)
+                    }
+                }
+            }
             level = this@NetworkHelper.logLevel
             // Credentials must never reach the log, whatever the configured level is.
             // This changes the log text only, never the request that is sent.
