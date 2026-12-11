@@ -446,7 +446,7 @@ fun `token refresh persists before returning success`() = runTest {
 ## Known Issues
 
 ### Debug Logging
-Development trace output uses `log.debug()` (changed from `log.error()` in 3.2.13). Since 3.2.16 log statements no longer include tokens, response bodies or raw exception messages. Log-level control is limited to `NetworkHelper.logLevel` for HTTP traffic; see [`docs/LOGGING_REVIEW.md`](../../docs/LOGGING_REVIEW.md).
+Development trace output uses `log.debug()` (changed from `log.error()` in 3.2.13). Since 3.2.15 log statements no longer include tokens, response bodies or raw exception messages. Log-level control is limited to `NetworkHelper.logLevel` for HTTP traffic; see [`docs/LOGGING_REVIEW.md`](../../docs/LOGGING_REVIEW.md).
 
 ---
 
