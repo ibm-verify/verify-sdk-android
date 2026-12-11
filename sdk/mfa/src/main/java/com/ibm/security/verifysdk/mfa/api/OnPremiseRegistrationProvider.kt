@@ -679,10 +679,7 @@ class OnPremiseRegistrationProvider(data: String) :
             // This preserves fields like display_name, authenticator_id, ISV_push_enabled, etc.
             val originalAdditionalData = tokenInfo.additionalData
 
-            log.debug("=== FINALIZE: Original token additionalData ===")
-            originalAdditionalData.forEach { (key, value) ->
-                log.debug("  {}: {}", key, value)
-            }
+            log.debug("=== FINALIZE: Original token additionalData keys: {} ===", originalAdditionalData.keys)
 
             // Generate requestBody for token refresh based on OnPremiseAuthenticatorService.refreshToken
             val attributes = MFAAttributeInfo.dictionary(snakeCaseKey = true).toMutableMap()
@@ -709,45 +706,34 @@ class OnPremiseRegistrationProvider(data: String) :
 
             if (response.status.isSuccess()) {
                 response.bodyAsText().let { responseBodyData ->
-                    log.debug("=== FINALIZE: Server refresh response ===")
-                    log.debug(responseBodyData)
+                    log.debug("=== FINALIZE: Server refresh response received ===")
 
                     val refreshedToken: TokenInfo = decoder.decodeFromString(responseBodyData)
 
-                    log.debug("=== FINALIZE: Refreshed token additionalData ===")
-                    refreshedToken.additionalData.forEach { (key, value) ->
-                        log.debug("  {}: {}", key, value)
-                    }
+                    log.debug("=== FINALIZE: Refreshed token additionalData keys: {} ===", refreshedToken.additionalData.keys)
 
                     // Merge additional data: preserve original fields, allow refresh response to override
                     val mergedAdditionalData =
                         originalAdditionalData + refreshedToken.additionalData
 
-                    log.debug("=== FINALIZE: Merged additionalData (BEFORE storing) ===")
-                    mergedAdditionalData.forEach { (key, value) ->
-                        log.debug("  {}: {}", key, value)
-                    }
+                    log.debug("=== FINALIZE: Merged additionalData keys (BEFORE storing): {} ===", mergedAdditionalData.keys)
 
                     tokenInfo = refreshedToken.copy(
                         additionalData = mergedAdditionalData
                     )
 
+                    // Token values are never logged. Only their presence and lifetime are.
                     log.debug("=== FINALIZE: Final tokenInfo to be stored ===")
-                    log.debug("  accessToken: ${tokenInfo.accessToken}")
-                    log.debug("  refreshToken: ${tokenInfo.refreshToken}")
+                    log.debug("  accessToken present: ${tokenInfo.accessToken.isNotEmpty()}")
+                    log.debug("  refreshToken present: ${tokenInfo.refreshToken.isNotEmpty()}")
                     log.debug("  expiresIn: ${tokenInfo.expiresIn}")
-                    log.debug("  additionalData:")
-                    tokenInfo.additionalData.forEach { (key, value) ->
-                        log.debug("    {}: {}", key, value)
-                    }
                 }
 
                 log.debug("=== FINALIZE: Creating OnPremiseAuthenticator ===")
                 log.debug("  id (authenticatorId): $authenticatorId")
                 log.debug("  serviceName: ${metaData.serviceName}")
-                log.debug("  accountName: $accountName")
-                log.debug("  refreshUri: {}", metaData.registrationUri)
-                log.debug("  transactionUri: {}", metaData.transactionUri)
+                log.debug("  refreshUri host: {}", metaData.registrationUri.host)
+                log.debug("  transactionUri host: {}", metaData.transactionUri.host)
 
                 Result.success(
                     OnPremiseAuthenticator(

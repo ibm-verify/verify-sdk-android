@@ -206,7 +206,7 @@ class OnPremiseAuthenticatorService(
                     persistenceCallback?.let { callback ->
                         val persistResult = callback.onTokenRefreshed(authenticatorId, tokenInfo)
                         persistResult.onFailure { error ->
-                            log.error("CRITICAL: Token persistence failed for authenticator $_authenticatorId: ${error.message}")
+                            log.error("CRITICAL: Token persistence failed for authenticator $_authenticatorId: ${error.javaClass.simpleName}")
                             // Return failure if persistence fails - token refresh is not complete without persistence
                             return Result.failure(
                                 Exception(
@@ -251,7 +251,6 @@ class OnPremiseAuthenticatorService(
             }
 
             log.debug("nextTransaction - HTTP response status: ${response.status}")
-            log.debug("nextTransaction - HTTP response body length: ${response.bodyAsText().length}")
 
             if (response.status.isSuccess()) {
                 val responseBody = response.bodyAsText()
@@ -298,7 +297,7 @@ class OnPremiseAuthenticatorService(
             // Without this, a scope cancellation mid-GET is silently wrapped in Result.failure.
             throw e
         } catch (e: Throwable) {
-            log.error("nextTransaction - Exception caught: ${e.message}", e)
+            log.error("nextTransaction - Exception caught: ${e.javaClass.simpleName}")
             Result.failure(e)
         } finally {
             log.exiting()
@@ -427,7 +426,7 @@ class OnPremiseAuthenticatorService(
                 Result.success(Unit)
             } else {
                 val errorBody = response.bodyAsText()
-                logError(TAG) { "QR code login failed for authenticator $authenticatorId: ${response.status} - $errorBody" }
+                logError(TAG) { "QR code login failed for authenticator $authenticatorId: ${response.status}" }
 
                 // Parse error response if available
                 val errorMessage = try {
@@ -606,7 +605,7 @@ class OnPremiseAuthenticatorService(
                     transaction
                 },
                 onFailure = { error ->
-                    log.debug("❌ Failed to create transaction object for $txnId: ${error.message}")
+                    log.debug("❌ Failed to create transaction object for $txnId: ${error.javaClass.simpleName}")
                     null
                 }
             )
@@ -771,7 +770,7 @@ class OnPremiseAuthenticatorService(
                 "0${correlationValue}"
             }
         } catch (e: Exception) {
-            log.warn("Failed to calculate correlation value: ${e.message}")
+            log.warn("Failed to calculate correlation value: ${e.javaClass.simpleName}")
             "00"
         }
     }
@@ -836,7 +835,7 @@ class OnPremiseAuthenticatorService(
                             }
                         }
                     } catch (e: Exception) {
-                        log.warn("Failed to parse mmfa:request:extras JSON: ${e.message}")
+                        log.warn("Failed to parse mmfa:request:extras JSON: ${e.javaClass.simpleName}")
                     }
                 }
 

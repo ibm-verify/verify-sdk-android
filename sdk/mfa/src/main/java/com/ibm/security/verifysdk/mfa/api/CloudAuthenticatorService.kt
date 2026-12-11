@@ -332,14 +332,14 @@ class CloudAuthenticatorService(
                     persistenceCallback?.let { callback ->
                         val persistResult = callback.onTokenRefreshed(authenticatorId, newTokenInfo)
                         persistResult.onFailure { error ->
-                            logError(TAG) { "CRITICAL: Token persistence failed for authenticator $_authenticatorId: ${error.message}" }
+                            logError(TAG) { "CRITICAL: Token persistence failed for authenticator $_authenticatorId: ${error.javaClass.simpleName}" }
                             // Return failure if persistence fails - token refresh is not complete without persistence
                             return Result.failure(Exception("Token refresh succeeded but persistence failed: ${error.message}", error))
                         }
                         logDebug(TAG) { "Token persisted successfully for authenticator $_authenticatorId" }
                     }
                 }.onFailure { error ->
-                    logError(TAG) { "Token refresh failed for authenticator $_authenticatorId: ${error.message}" }
+                    logError(TAG) { "Token refresh failed for authenticator $_authenticatorId: ${error.javaClass.simpleName}" }
                 }
             }
         } catch (e: CancellationException) {
@@ -567,7 +567,7 @@ class CloudAuthenticatorService(
                 Log.i(TAG, "Transaction ${transaction.id} completed successfully with action $userAction for authenticator $_authenticatorId")
                 Result.success(Unit)
             } else {
-                Log.e(TAG, "Failed to complete transaction ${transaction.id} for authenticator $_authenticatorId: ${response.bodyAsText()}")
+                Log.e(TAG, "Failed to complete transaction ${transaction.id} for authenticator $_authenticatorId: HTTP ${response.status.value}")
                 Result.failure(MFAServiceException.General(response.bodyAsText()))
             }
         } catch (e: CancellationException) {
@@ -836,7 +836,7 @@ class CloudAuthenticatorService(
                 Result.success(Unit)
             } else {
                 val errorBody = response.bodyAsText()
-                logError(TAG) { "QR code login failed for authenticator $_authenticatorId: ${response.status} - $errorBody" }
+                logError(TAG) { "QR code login failed for authenticator $_authenticatorId: ${response.status}" }
                 
                 // Parse error response if available
                 val errorMessage = try {
