@@ -101,6 +101,7 @@ object VerifyLogging {
         return factory !is NOPLoggerFactory && factory !is SubstituteLoggerFactory
     }
 
+    @PublishedApi
     internal fun isEnabled(logger: VerifyLogger, level: VerifyLogLevel): Boolean {
         val configured = this.level
         if (configured == VerifyLogLevel.NONE) return false
@@ -126,6 +127,7 @@ object VerifyLogging {
         return configured != null || logcat.isLoggable(logger.tag, level)
     }
 
+    @PublishedApi
     internal fun dispatch(logger: VerifyLogger, level: VerifyLogLevel, throwable: Throwable?, message: String) {
         val custom = sink
         try {
