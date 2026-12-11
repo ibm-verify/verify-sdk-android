@@ -20,7 +20,7 @@ class LoggingPolicyTest {
     // Unit tests run with the module directory as the working directory.
     private val mainSources = File("src/main/java")
 
-    private val logCall = Regex("""(\blog\.(trace|debug|info|warn|error)\(|\blog(Debug|Info|Warn|Error)\(|\bLog\.[diwe]\()""")
+    private val logCall = Regex("""(\blog\.(trace|debug|info|warn|error)\(|\blog\.[vdiwe]\s*[({]|\blog(Debug|Info|Warn|Error)\(|\bLog\.[diwe]\()""")
 
     private val forbiddenInLogCall = listOf(
         Regex("""accessToken\b"""),

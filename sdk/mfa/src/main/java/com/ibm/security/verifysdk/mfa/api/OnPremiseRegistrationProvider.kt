@@ -8,10 +8,9 @@ import android.net.Uri
 import androidx.biometric.BiometricPrompt
 import com.ibm.security.verifysdk.authentication.api.OAuthProvider
 import com.ibm.security.verifysdk.authentication.model.TokenInfo
-import com.ibm.security.verifysdk.core.extension.entering
-import com.ibm.security.verifysdk.core.extension.exiting
 import com.ibm.security.verifysdk.core.helper.KeystoreHelper
 import com.ibm.security.verifysdk.core.helper.NetworkHelper
+import com.ibm.security.verifysdk.core.logging.logger
 import com.ibm.security.verifysdk.mfa.BiometricFactorInfo
 import com.ibm.security.verifysdk.mfa.EnrollableType
 import com.ibm.security.verifysdk.mfa.HashAlgorithmException
@@ -53,7 +52,6 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
-import org.slf4j.LoggerFactory
 import java.net.URL
 import java.util.UUID
 import androidx.core.net.toUri
@@ -119,7 +117,7 @@ import androidx.core.net.toUri
 class OnPremiseRegistrationProvider(data: String) :
     MFARegistrationDescriptor<MFAAuthenticatorDescriptor> {
 
-    private val log = LoggerFactory.getLogger(javaClass)
+    private val log = logger(OnPremiseRegistrationProvider::class.java)
 
     private val decoder = Json {
         encodeDefaults = true
@@ -201,7 +199,7 @@ class OnPremiseRegistrationProvider(data: String) :
     ): Result<OnPremiseRegistrationProviderResultData> {
 
         return try {
-            log.entering()
+            log.v { "Entering" }
             this.accountName = accountName
             this.pushToken = pushToken.orEmpty()
 
@@ -292,7 +290,7 @@ class OnPremiseRegistrationProvider(data: String) :
         } catch (e: Throwable) {
             Result.failure(e)
         } finally {
-            log.exiting()
+            log.v { "Exiting" }
         }
     }
 
@@ -416,7 +414,7 @@ class OnPremiseRegistrationProvider(data: String) :
     }
 
     override suspend fun enrollOneTimePasscode(httpClient: HttpClient?): OTPAuthenticator {
-        log.entering()
+        log.v { "Entering" }
 
         require(::tokenInfo.isInitialized) { "TokenInfo must be initialized. Call initiate() first." }
         require(::metaData.isInitialized) { "MetaData must be initialized. Call initiate() first." }
@@ -504,14 +502,14 @@ class OnPremiseRegistrationProvider(data: String) :
                     IllegalArgumentException("Invalid TOTP URI format: $completeUri")
                 )
 
-            log.exiting()
+            log.v { "Exiting" }
             otpAuthenticator
 
         } catch (e: MFARegistrationException) {
-            log.exiting()
+            log.v { "Exiting" }
             throw e
         } catch (e: Exception) {
-            log.exiting()
+            log.v { "Exiting" }
             throw MFARegistrationException.General("TOTP enrollment failed: ${e.message}", e)
         }
     }
@@ -583,7 +581,7 @@ class OnPremiseRegistrationProvider(data: String) :
     ) {
 
         try {
-            log.entering()
+            log.v { "Entering" }
 
             val path =
                 "urn:ietf:params:scim:schemas:extension:isam:1.0:MMFA:Authenticator:${type}Methods"
@@ -664,14 +662,14 @@ class OnPremiseRegistrationProvider(data: String) :
                 throw MFARegistrationException.DataInitializationFailed()
             }
         } finally {
-            log.exiting()
+            log.v { "Exiting" }
         }
     }
 
     @OptIn(InternalSerializationApi::class)
     override suspend fun finalize(httpClient: HttpClient?): Result<MFAAuthenticatorDescriptor> {
         return try {
-            log.entering()
+            log.v { "Entering" }
 
             val activeHttpClient: HttpClient = httpClient ?: registrationHttpClient
 
@@ -679,7 +677,7 @@ class OnPremiseRegistrationProvider(data: String) :
             // This preserves fields like display_name, authenticator_id, ISV_push_enabled, etc.
             val originalAdditionalData = tokenInfo.additionalData
 
-            log.debug("=== FINALIZE: Original token additionalData keys: {} ===", originalAdditionalData.keys)
+            log.d { "=== FINALIZE: Original token additionalData keys: ${originalAdditionalData.keys} ===" }
 
             // Generate requestBody for token refresh based on OnPremiseAuthenticatorService.refreshToken
             val attributes = MFAAttributeInfo.dictionary(snakeCaseKey = true).toMutableMap()
@@ -706,34 +704,34 @@ class OnPremiseRegistrationProvider(data: String) :
 
             if (response.status.isSuccess()) {
                 response.bodyAsText().let { responseBodyData ->
-                    log.debug("=== FINALIZE: Server refresh response received ===")
+                    log.d { "=== FINALIZE: Server refresh response received ===" }
 
                     val refreshedToken: TokenInfo = decoder.decodeFromString(responseBodyData)
 
-                    log.debug("=== FINALIZE: Refreshed token additionalData keys: {} ===", refreshedToken.additionalData.keys)
+                    log.d { "=== FINALIZE: Refreshed token additionalData keys: ${refreshedToken.additionalData.keys} ===" }
 
                     // Merge additional data: preserve original fields, allow refresh response to override
                     val mergedAdditionalData =
                         originalAdditionalData + refreshedToken.additionalData
 
-                    log.debug("=== FINALIZE: Merged additionalData keys (BEFORE storing): {} ===", mergedAdditionalData.keys)
+                    log.d { "=== FINALIZE: Merged additionalData keys (BEFORE storing): ${mergedAdditionalData.keys} ===" }
 
                     tokenInfo = refreshedToken.copy(
                         additionalData = mergedAdditionalData
                     )
 
                     // Token values are never logged. Only their presence and lifetime are.
-                    log.debug("=== FINALIZE: Final tokenInfo to be stored ===")
-                    log.debug("  accessToken present: ${tokenInfo.accessToken.isNotEmpty()}")
-                    log.debug("  refreshToken present: ${tokenInfo.refreshToken.isNotEmpty()}")
-                    log.debug("  expiresIn: ${tokenInfo.expiresIn}")
+                    log.d { "=== FINALIZE: Final tokenInfo to be stored ===" }
+                    log.d { "  accessToken present: ${tokenInfo.accessToken.isNotEmpty()}" }
+                    log.d { "  refreshToken present: ${tokenInfo.refreshToken.isNotEmpty()}" }
+                    log.d { "  expiresIn: ${tokenInfo.expiresIn}" }
                 }
 
-                log.debug("=== FINALIZE: Creating OnPremiseAuthenticator ===")
-                log.debug("  id (authenticatorId): $authenticatorId")
-                log.debug("  serviceName: ${metaData.serviceName}")
-                log.debug("  refreshUri host: {}", metaData.registrationUri.host)
-                log.debug("  transactionUri host: {}", metaData.transactionUri.host)
+                log.d { "=== FINALIZE: Creating OnPremiseAuthenticator ===" }
+                log.d { "  id (authenticatorId): $authenticatorId" }
+                log.d { "  serviceName: ${metaData.serviceName}" }
+                log.d { "  refreshUri host: ${metaData.registrationUri.host}" }
+                log.d { "  transactionUri host: ${metaData.transactionUri.host}" }
 
                 Result.success(
                     OnPremiseAuthenticator(
@@ -765,7 +763,7 @@ class OnPremiseRegistrationProvider(data: String) :
                 )
             )
         } finally {
-            log.exiting()
+            log.v { "Exiting" }
         }
     }
 }
