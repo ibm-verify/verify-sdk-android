@@ -13,7 +13,8 @@
     <application>
         <activity
             android:name="com.ibm.security.verifysdk.authentication.AuthenticationActivity"
-            android:exported="true"/>
+            android:exported="true"
+            android:launchMode="singleTop"/>
     </application>
 
 </manifest>

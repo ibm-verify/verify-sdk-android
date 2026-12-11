@@ -231,6 +231,18 @@ class OAuthProvider(val clientId: String, val clientSecret: String? = null) : Ba
                                 )
                             )
                         }
+                    } else if (result.data?.getStringExtra(AuthenticationActivity.EXTRA_ERROR) ==
+                        AuthenticationActivity.ERROR_LAUNCH_FAILED
+                    ) {
+                        continuation.resume(
+                            Result.failure(
+                                AuthenticationException(
+                                    HttpStatusCode.OK,
+                                    "ISVSDKOP03",
+                                    "Unable to launch the browser for authentication"
+                                )
+                            )
+                        )
                     } else {
                         continuation.resume(
                             Result.failure(
