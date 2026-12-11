@@ -349,9 +349,15 @@ The Authentication SDK depends on:
 
 ## Troubleshooting
 
+### `ActivityNotFoundException` from `AuthenticationActivity`
+
+**Symptom:** `Unable to resume activity {…AuthenticationActivity}` caused by `ActivityNotFoundException: No Activity found to handle Intent { act=android.intent.action.VIEW dat= }`.
+
+**Cause and fix (3.2.15 and later):** An empty `dat=` means `AuthenticationActivity` was resumed without an authorization URL, typically a second instance created by the redirect. The SDK now declares `launchMode="singleTop"` so the redirect reaches the waiting instance, and it no longer crashes if the URL is missing or no browser can handle the request. In those cases `authorizeWithBrowser` returns a failure with error id `ISVSDKOP03`; a user cancellation remains `ISVSDKOP02`. If your app overrides the activity in its manifest with `tools:node="replace"`, keep `android:launchMode="singleTop"`.
+
 ### Browser Compatibility — Custom Tabs redirect not working
 
-**Symptom:** `android.content.ActivityNotFoundException: No Activity found to handle Intent` in Logcat. The Custom Tab opens and the user can log in, but the browser never returns the user to the app after the redirect.
+**Symptom:** The Custom Tab opens and the user can log in, but the browser never returns the user to the app after the redirect.
 
 **Cause:** The Custom Tabs protocol requires the browser to fire the redirect URI as a standard `VIEW` intent that the registered `AuthenticationActivity` can receive. Not all browsers that support Custom Tabs implement this redirect contract.
 
@@ -362,7 +368,7 @@ The Authentication SDK depends on:
 | Mozilla Firefox | Full Custom Tabs support; `setEphemeralBrowsingEnabled` may be ignored |
 | Microsoft Edge | Full Custom Tabs support; `setEphemeralBrowsingEnabled` may be ignored |
 
-**Resolution:** Instruct users to set a supported browser as their device default before authenticating. The SDK selects the default browser when launching the Custom Tab; there is no API to override this choice without building a custom browser picker.
+**Resolution:** If a non-compliant browser is the device default, redirects may not return to the app. The SDK selects the default browser when launching the Custom Tab; there is no API to override this choice without building a custom browser picker.
 
 ### Authorization Code Not Received
 
