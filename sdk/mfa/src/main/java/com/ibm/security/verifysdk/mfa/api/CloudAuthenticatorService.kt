@@ -4,14 +4,11 @@
 
 package com.ibm.security.verifysdk.mfa.api
 
-import android.util.Log
 import com.ibm.security.verifysdk.authentication.model.TokenInfo
 import com.ibm.security.verifysdk.core.AuthorizationException
 import com.ibm.security.verifysdk.core.ErrorMessage
-import com.ibm.security.verifysdk.core.extension.logDebug
-import com.ibm.security.verifysdk.core.extension.logError
-import com.ibm.security.verifysdk.core.extension.logInfo
 import com.ibm.security.verifysdk.core.helper.NetworkHelper
+import com.ibm.security.verifysdk.core.logging.logger
 import com.ibm.security.verifysdk.core.serializer.DefaultJson
 import com.ibm.security.verifysdk.mfa.MFAAttributeInfo
 import com.ibm.security.verifysdk.mfa.MFAServiceDescriptor
@@ -172,7 +169,7 @@ class CloudAuthenticatorService(
 ) : MFAServiceDescriptor {
 
     companion object {
-        private const val TAG = "CloudAuthService"
+        private val log = logger(CloudAuthenticatorService::class.java, "CloudAuthService")
     }
 
     override val accessToken: String
@@ -318,28 +315,28 @@ class CloudAuthenticatorService(
         additionalData: Map<String, Any>?
     ): Result<TokenInfo> {
         return try {
-            logDebug(TAG) { "Starting token refresh for authenticator $_authenticatorId" }
+            log.d { "Starting token refresh for authenticator $_authenticatorId" }
             
             val attributes = prepareAttributes(accountName, pushToken)
             val response = makeNetworkRequest(refreshToken, attributes)
 
             handleResponse(response).also { result ->
                 result.onSuccess { newTokenInfo ->
-                    logInfo(TAG) { "Token refreshed successfully for authenticator $_authenticatorId" }
+                    log.i { "Token refreshed successfully for authenticator $_authenticatorId" }
                     
                     // CRITICAL: Persist token BEFORE returning success
                     // This ensures token is saved BEFORE any subsequent API call that would activate it on server
                     persistenceCallback?.let { callback ->
                         val persistResult = callback.onTokenRefreshed(authenticatorId, newTokenInfo)
                         persistResult.onFailure { error ->
-                            logError(TAG) { "CRITICAL: Token persistence failed for authenticator $_authenticatorId: ${error.javaClass.simpleName}" }
+                            log.e { "CRITICAL: Token persistence failed for authenticator $_authenticatorId: ${error.javaClass.simpleName}" }
                             // Return failure if persistence fails - token refresh is not complete without persistence
                             return Result.failure(Exception("Token refresh succeeded but persistence failed: ${error.message}", error))
                         }
-                        logDebug(TAG) { "Token persisted successfully for authenticator $_authenticatorId" }
+                        log.d { "Token persisted successfully for authenticator $_authenticatorId" }
                     }
                 }.onFailure { error ->
-                    logError(TAG) { "Token refresh failed for authenticator $_authenticatorId: ${error.javaClass.simpleName}" }
+                    log.e { "Token refresh failed for authenticator $_authenticatorId: ${error.javaClass.simpleName}" }
                 }
             }
         } catch (e: CancellationException) {
@@ -347,7 +344,7 @@ class CloudAuthenticatorService(
             // Re-throw to allow proper cancellation propagation
             throw e
         } catch (e: Throwable) {
-            logError(TAG, e) { "Exception during token refresh for authenticator $_authenticatorId" }
+            log.e(e) { "Exception during token refresh for authenticator $_authenticatorId" }
             Result.failure(e)
         }
     }
@@ -532,12 +529,12 @@ class CloudAuthenticatorService(
     ): Result<Unit> {
 
         return try {
-            Log.d(TAG, "Completing transaction ${transaction.id} with action $userAction for authenticator $_authenticatorId")
+            log.d { "Completing transaction ${transaction.id} with action $userAction for authenticator $_authenticatorId" }
             
             // Validate transaction hasn't expired
             transaction.expiryTime?.let { expiry ->
                 if (kotlin.time.Clock.System.now() > expiry) {
-                    Log.w(TAG, "Transaction ${transaction.id} has expired for authenticator $_authenticatorId")
+                    log.w { "Transaction ${transaction.id} has expired for authenticator $_authenticatorId" }
                     return Result.failure(
                         MFAServiceException.General("Transaction ${transaction.id} has expired")
                     )
@@ -564,17 +561,17 @@ class CloudAuthenticatorService(
             }
 
             if (response.status.isSuccess()) {
-                Log.i(TAG, "Transaction ${transaction.id} completed successfully with action $userAction for authenticator $_authenticatorId")
+                log.i { "Transaction ${transaction.id} completed successfully with action $userAction for authenticator $_authenticatorId" }
                 Result.success(Unit)
             } else {
-                Log.e(TAG, "Failed to complete transaction ${transaction.id} for authenticator $_authenticatorId: HTTP ${response.status.value}")
+                log.e { "Failed to complete transaction ${transaction.id} for authenticator $_authenticatorId: HTTP ${response.status.value}" }
                 Result.failure(MFAServiceException.General(response.bodyAsText()))
             }
         } catch (e: CancellationException) {
             // Re-throw so structured concurrency is not broken — same pattern as refreshToken.
             throw e
         } catch (e: Throwable) {
-            Log.e(TAG, "Exception completing transaction ${transaction.id} for authenticator $_authenticatorId", e)
+            log.e(e) { "Exception completing transaction ${transaction.id} for authenticator $_authenticatorId" }
             return Result.failure(e)
         }
     }
@@ -609,7 +606,7 @@ class CloudAuthenticatorService(
             // Filter out expired transactions
             verificationInfo.expiryTime?.let { expiry ->
                 if (now > expiry) {
-                    Log.d(TAG, "Skipping expired transaction ${verificationInfo.id}")
+                    log.d { "Skipping expired transaction ${verificationInfo.id}" }
                     return@mapNotNull null
                 }
             }
@@ -703,7 +700,7 @@ class CloudAuthenticatorService(
                 verificationInfo.transactionInfo
             )
         } catch (e: Exception) {
-            Log.w(TAG, "Failed to parse transaction data from JSON", e)
+            log.w(e) { "Failed to parse transaction data from JSON" }
             return result
         }
 
@@ -760,7 +757,7 @@ class CloudAuthenticatorService(
             val data = DefaultJson.decodeFromString<com.ibm.security.verifysdk.mfa.model.cloud.TransactionData>(value)
             data.message ?: "PendingRequestMessageDefault"
         } catch (e: Exception) {
-            Log.w(TAG, "Failed to parse transaction message from JSON", e)
+            log.w(e) { "Failed to parse transaction message from JSON" }
             "PendingRequestMessageDefault"
         }
     }
@@ -815,7 +812,7 @@ class CloudAuthenticatorService(
         code: String
     ): Result<Unit> {
         return try {
-            logInfo(TAG) { "Starting QR code login for authenticator $_authenticatorId" }
+            log.i { "Starting QR code login for authenticator $_authenticatorId" }
             
             // Build JSON payload with the code
             val jsonBody = buildJsonObject {
@@ -832,11 +829,11 @@ class CloudAuthenticatorService(
             
             // Handle response
             if (response.status.isSuccess()) {
-                logInfo(TAG) { "QR code login successful for authenticator $_authenticatorId" }
+                log.i { "QR code login successful for authenticator $_authenticatorId" }
                 Result.success(Unit)
             } else {
                 val errorBody = response.bodyAsText()
-                logError(TAG) { "QR code login failed for authenticator $_authenticatorId: ${response.status}" }
+                log.e { "QR code login failed for authenticator $_authenticatorId: ${response.status}" }
                 
                 // Parse error response if available
                 val errorMessage = try {
@@ -862,7 +859,7 @@ class CloudAuthenticatorService(
             // Coroutine was cancelled - this is normal, don't log as error
             throw e
         } catch (e: Throwable) {
-            logError(TAG, e) { "Exception during QR code login for authenticator $_authenticatorId" }
+            log.e(e) { "Exception during QR code login for authenticator $_authenticatorId" }
             Result.failure(
                 MFAServiceException.General(
                     e.message ?: "Unknown error during login",

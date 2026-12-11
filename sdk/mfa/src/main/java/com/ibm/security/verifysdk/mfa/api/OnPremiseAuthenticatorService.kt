@@ -7,11 +7,8 @@ package com.ibm.security.verifysdk.mfa.api
 import android.net.Uri
 import com.ibm.security.verifysdk.authentication.api.OAuthProvider
 import com.ibm.security.verifysdk.authentication.model.TokenInfo
-import com.ibm.security.verifysdk.core.extension.entering
-import com.ibm.security.verifysdk.core.extension.exiting
-import com.ibm.security.verifysdk.core.extension.logError
-import com.ibm.security.verifysdk.core.extension.logInfo
 import com.ibm.security.verifysdk.core.helper.ContextHelper
+import com.ibm.security.verifysdk.core.logging.logger
 import com.ibm.security.verifysdk.mfa.MFAAttributeInfo
 import com.ibm.security.verifysdk.mfa.MFAServiceDescriptor
 import com.ibm.security.verifysdk.mfa.MFAServiceException
@@ -43,7 +40,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
-import org.slf4j.LoggerFactory
 import java.net.URL
 import java.util.UUID
 import kotlin.time.Clock
@@ -117,7 +113,7 @@ class OnPremiseAuthenticatorService(
     private val persistenceCallback: com.ibm.security.verifysdk.mfa.TokenPersistenceCallback? = null
 ) : MFAServiceDescriptor {
 
-    private val log = LoggerFactory.getLogger(javaClass)
+    private val log = logger(OnPremiseAuthenticatorService::class.java, "OnPremAuthService")
     private val decoder = Json {
         encodeDefaults = true
         explicitNulls = false
@@ -143,7 +139,6 @@ class OnPremiseAuthenticatorService(
         get() = _ignoreSslCertificate
 
     companion object {
-        private const val TAG = "OnPremAuthService"
     }
 
     /**
@@ -168,7 +163,7 @@ class OnPremiseAuthenticatorService(
     ): Result<TokenInfo> {
 
         return try {
-            log.entering()
+            log.v { "Entering" }
             val attributes =
                 MFAAttributeInfo.dictionary(snakeCaseKey = true).toMutableMap()
             accountName?.let {
@@ -206,7 +201,7 @@ class OnPremiseAuthenticatorService(
                     persistenceCallback?.let { callback ->
                         val persistResult = callback.onTokenRefreshed(authenticatorId, tokenInfo)
                         persistResult.onFailure { error ->
-                            log.error("CRITICAL: Token persistence failed for authenticator $_authenticatorId: ${error.javaClass.simpleName}")
+                            log.e { "CRITICAL: Token persistence failed for authenticator $_authenticatorId: ${error.javaClass.simpleName}" }
                             // Return failure if persistence fails - token refresh is not complete without persistence
                             return Result.failure(
                                 Exception(
@@ -215,7 +210,7 @@ class OnPremiseAuthenticatorService(
                                 )
                             )
                         }
-                        log.debug("Token persisted successfully for authenticator $_authenticatorId")
+                        log.d { "Token persisted successfully for authenticator $_authenticatorId" }
                     }
                 }
             }
@@ -228,7 +223,7 @@ class OnPremiseAuthenticatorService(
         } catch (e: Throwable) {
             Result.failure(e)
         } finally {
-            log.exiting()
+            log.v { "Exiting" }
         }
     }
 
@@ -237,12 +232,12 @@ class OnPremiseAuthenticatorService(
     ): Result<NextTransactionInfo> {
 
         return try {
-            log.entering()
-            log.debug("nextTransaction called with transactionID: $transactionID")
-            log.debug("nextTransaction - _authenticatorId: $_authenticatorId")
-            log.debug("nextTransaction - _serverAuthenticatorId: $_serverAuthenticatorId")
-            log.debug("nextTransaction - transactionUri: $transactionUri")
-            log.debug("nextTransaction - accessToken length: ${accessToken.length}")
+            log.v { "Entering" }
+            log.d { "nextTransaction called with transactionID: $transactionID" }
+            log.d { "nextTransaction - _authenticatorId: $_authenticatorId" }
+            log.d { "nextTransaction - _serverAuthenticatorId: $_serverAuthenticatorId" }
+            log.d { "nextTransaction - transactionUri: $transactionUri" }
+            log.d { "nextTransaction - accessToken length: ${accessToken.length}" }
 
             val response = httpClient.get {
                 url(transactionUri.toString())
@@ -250,7 +245,7 @@ class OnPremiseAuthenticatorService(
                 bearerAuth(accessToken)
             }
 
-            log.debug("nextTransaction - HTTP response status: ${response.status}")
+            log.d { "nextTransaction - HTTP response status: ${response.status}" }
 
             if (response.status.isSuccess()) {
                 val responseBody = response.bodyAsText()
@@ -260,23 +255,23 @@ class OnPremiseAuthenticatorService(
                     responseBody
                 )
 
-                log.debug("nextTransaction - Decoded transactions count: ${transactionResult.transactions.size}")
+                log.d { "nextTransaction - Decoded transactions count: ${transactionResult.transactions.size}" }
                 transactionResult.transactions.forEachIndexed { index, txn ->
-                    log.debug("nextTransaction - Transaction[$index] transactionId: ${txn.transactionId}")
-                    log.debug("nextTransaction - Transaction[$index] creationTime: ${txn.creationTime}")
-                    log.debug("nextTransaction - Transaction[$index] requestUrl: ${txn.requestUrl}")
-                    log.debug("nextTransaction - Transaction[$index] authnPolicyUri: ${txn.authnPolicyUri}")
+                    log.d { "nextTransaction - Transaction[$index] transactionId: ${txn.transactionId}" }
+                    log.d { "nextTransaction - Transaction[$index] creationTime: ${txn.creationTime}" }
+                    log.d { "nextTransaction - Transaction[$index] requestUrl: ${txn.requestUrl}" }
+                    log.d { "nextTransaction - Transaction[$index] authnPolicyUri: ${txn.authnPolicyUri}" }
                 }
 
                 if (transactionResult.transactions.isEmpty()) {
-                    log.debug("nextTransaction - No transactions from server, returning empty list")
+                    log.d { "nextTransaction - No transactions from server, returning empty list" }
                     Result.success(NextTransactionInfo(emptyList(), 0))
                 } else {
-                    log.debug("nextTransaction - Calling createPendingTransactions with transactionID: $transactionID")
+                    log.d { "nextTransaction - Calling createPendingTransactions with transactionID: $transactionID" }
                     val transactions = createPendingTransactions(transactionResult, transactionID)
-                    log.debug("nextTransaction - createPendingTransactions returned ${transactions.size} transactions")
+                    log.d { "nextTransaction - createPendingTransactions returned ${transactions.size} transactions" }
                     transactions.forEachIndexed { index, pending ->
-                        log.debug("nextTransaction - PendingTransaction[$index] id: ${pending.id}")
+                        log.d { "nextTransaction - PendingTransaction[$index] id: ${pending.id}" }
                     }
 
                     val result = Result.success(
@@ -285,11 +280,11 @@ class OnPremiseAuthenticatorService(
                             transactionResult.transactions.count()
                         )
                     )
-                    log.debug("nextTransaction - Returning success with ${transactions.size} pending, ${transactionResult.transactions.count()} total")
+                    log.d { "nextTransaction - Returning success with ${transactions.size} pending, ${transactionResult.transactions.count()} total" }
                     result
                 }
             } else {
-                log.error("nextTransaction - HTTP request failed with status: ${response.status}")
+                log.e { "nextTransaction - HTTP request failed with status: ${response.status}" }
                 Result.failure(MFAServiceException.InvalidDataResponse())
             }
         } catch (e: CancellationException) {
@@ -297,10 +292,10 @@ class OnPremiseAuthenticatorService(
             // Without this, a scope cancellation mid-GET is silently wrapped in Result.failure.
             throw e
         } catch (e: Throwable) {
-            log.error("nextTransaction - Exception caught: ${e.javaClass.simpleName}")
+            log.e { "nextTransaction - Exception caught: ${e.javaClass.simpleName}" }
             Result.failure(e)
         } finally {
-            log.exiting()
+            log.v { "Exiting" }
         }
     }
 
@@ -403,8 +398,8 @@ class OnPremiseAuthenticatorService(
         code: String
     ): Result<Unit> {
         return try {
-            log.entering()
-            logInfo(TAG) { "Starting QR code login for authenticator $authenticatorId" }
+            log.v { "Entering" }
+            log.i { "Starting QR code login for authenticator $authenticatorId" }
 
             // Build JSON payload with the lsi code (same as v2 implementation)
             val jsonBody = buildJsonObject {
@@ -422,11 +417,11 @@ class OnPremiseAuthenticatorService(
 
             // Handle response
             if (response.status.isSuccess()) {
-                logInfo(TAG) { "QR code login successful for authenticator $authenticatorId" }
+                log.i { "QR code login successful for authenticator $authenticatorId" }
                 Result.success(Unit)
             } else {
                 val errorBody = response.bodyAsText()
-                logError(TAG) { "QR code login failed for authenticator $authenticatorId: ${response.status}" }
+                log.e { "QR code login failed for authenticator $authenticatorId: ${response.status}" }
 
                 // Parse error response if available
                 val errorMessage = try {
@@ -447,7 +442,7 @@ class OnPremiseAuthenticatorService(
             // Don't wrap cancellation exceptions
             throw e
         } catch (e: Exception) {
-            logError(TAG, e) { "Exception during QR code login for authenticator $authenticatorId" }
+            log.e(e) { "Exception during QR code login for authenticator $authenticatorId" }
             Result.failure(
                 MFAServiceException.General(
                     "Exception during login: ${e.message}",
@@ -455,7 +450,7 @@ class OnPremiseAuthenticatorService(
                 )
             )
         } finally {
-            log.exiting()
+            log.v { "Exiting" }
         }
     }
 
@@ -463,7 +458,7 @@ class OnPremiseAuthenticatorService(
     suspend fun remove(): Result<Unit> {
 
         return try {
-            log.entering()
+            log.v { "Entering" }
             val data = buildJsonObject {
                 put("schemas", buildJsonArray {
                     add(JsonPrimitive("urn:ietf:params:scim:api:messages:2.0:PatchOp"))
@@ -504,7 +499,7 @@ class OnPremiseAuthenticatorService(
             // Re-throw so structured concurrency is not broken — same pattern as refreshToken.
             throw e
         } finally {
-            log.exiting()
+            log.v { "Exiting" }
         }
     }
 
@@ -512,29 +507,29 @@ class OnPremiseAuthenticatorService(
         transactionResult: TransactionResult,
         transactionId: String? = null
     ): List<PendingTransactionInfo> {
-        log.debug("=== createPendingTransactions START ===")
-        log.debug("Requested specific transaction: ${transactionId ?: "ALL"}")
-        log.debug("Client authenticator ID (_authenticatorId): $_authenticatorId")
-        log.debug("Server authenticator ID (_serverAuthenticatorId): $_serverAuthenticatorId")
+        log.d { "=== createPendingTransactions START ===" }
+        log.d { "Requested specific transaction: ${transactionId ?: "ALL"}" }
+        log.d { "Client authenticator ID (_authenticatorId): $_authenticatorId" }
+        log.d { "Server authenticator ID (_serverAuthenticatorId): $_serverAuthenticatorId" }
 
         // Use server's authenticator_id for filtering transactions
         // If not available, return empty list as transactions won't match tenant_id
         val filterAuthenticatorId = _serverAuthenticatorId
 
         if (filterAuthenticatorId == null) {
-            log.debug("❌ No server authenticator_id available for filtering transactions")
-            log.debug("=== createPendingTransactions END: 0 transactions ===")
+            log.d { "❌ No server authenticator_id available for filtering transactions" }
+            log.d { "=== createPendingTransactions END: 0 transactions ===" }
             return emptyList()
         }
 
-        log.debug("Using filter authenticator ID: $filterAuthenticatorId")
+        log.d { "Using filter authenticator ID: $filterAuthenticatorId" }
 
         // Log all authenticator IDs in the transaction result
         val allAuthenticatorIds = transactionResult.attributes
             .filter { it.uri == "mmfa:request:authenticator:id" }
-        log.debug("Found ${allAuthenticatorIds.size} authenticator ID attributes in transaction result:")
+        log.d { "Found ${allAuthenticatorIds.size} authenticator ID attributes in transaction result:" }
         allAuthenticatorIds.forEach { attr ->
-            log.debug("  - Transaction ${attr.transactionId}: ${attr.values.joinToString(", ")}")
+            log.d { "  - Transaction ${attr.transactionId}: ${attr.values.joinToString(", ")}" }
         }
 
         // Get identifiers for this authenticator
@@ -542,14 +537,14 @@ class OnPremiseAuthenticatorService(
             it.uri == "mmfa:request:authenticator:id" && it.values.contains(filterAuthenticatorId)
         }
 
-        log.debug("Matched ${identifiers.size} identifier(s) for authenticator $filterAuthenticatorId")
+        log.d { "Matched ${identifiers.size} identifier(s) for authenticator $filterAuthenticatorId" }
         identifiers.forEach { id ->
-            log.debug("  - Matched transaction: ${id.transactionId}")
+            log.d { "  - Matched transaction: ${id.transactionId}" }
         }
 
         // Get all transaction IDs for this authenticator
         val transactionIds = if (transactionId != null) {
-            log.debug("Specific transaction requested: $transactionId")
+            log.d { "Specific transaction requested: $transactionId" }
             // If specific transaction requested, validate it belongs to this authenticator first
             val belongsToThisAuthenticator = transactionResult.attributes.any {
                 it.transactionId == transactionId &&
@@ -557,61 +552,61 @@ class OnPremiseAuthenticatorService(
                         it.values.contains(filterAuthenticatorId)
             }
             if (belongsToThisAuthenticator) {
-                log.debug("✓ Transaction $transactionId belongs to this authenticator")
+                log.d { "✓ Transaction $transactionId belongs to this authenticator" }
                 listOf(transactionId)
             } else {
-                log.debug("❌ Transaction $transactionId does not belong to authenticator $filterAuthenticatorId")
+                log.d { "❌ Transaction $transactionId does not belong to authenticator $filterAuthenticatorId" }
                 emptyList()
             }
         } else if (identifiers.isNotEmpty()) {
             // Get all transactions for this authenticator
             val ids = identifiers.map { it.transactionId }
-            log.debug(
+            log.d {
                 "✓ Found ${ids.size} transaction(s) for this authenticator: ${
                     ids.joinToString(
                         ", "
                     )
                 }"
-            )
+            }
             ids
         } else {
             // No transactions for this authenticator - return empty list
             // This prevents attempting to process transactions that belong to other authenticators
-            log.debug("❌ No transactions found for authenticator $filterAuthenticatorId")
+            log.d { "❌ No transactions found for authenticator $filterAuthenticatorId" }
             emptyList()
         }
 
-        log.debug("Processing ${transactionIds.size} transaction ID(s)")
+        log.d { "Processing ${transactionIds.size} transaction ID(s)" }
 
         val now = Clock.System.now()
-        log.debug("Current time: $now")
+        log.d { "Current time: $now" }
 
         val pendingTransactions = transactionIds.mapNotNull { txnId ->
-            log.debug("Creating pending transaction for ID: $txnId")
+            log.d { "Creating pending transaction for ID: $txnId" }
             val result = createPendingTransaction(transactionResult, txnId)
             result.fold(
                 onSuccess = { transaction ->
-                    log.debug("✓ Successfully created transaction object for $txnId")
+                    log.d { "✓ Successfully created transaction object for $txnId" }
                     // Filter out expired transactions
                     transaction.expiryTime?.let { expiry ->
-                        log.debug("  Transaction expiry: $expiry")
+                        log.d { "  Transaction expiry: $expiry" }
                         if (now > expiry) {
-                            log.debug("  ❌ Transaction $txnId is EXPIRED (now: $now > expiry: $expiry)")
+                            log.d { "  ❌ Transaction $txnId is EXPIRED (now: $now > expiry: $expiry)" }
                             return@mapNotNull null
                         } else {
-                            log.debug("  ✓ Transaction $txnId is NOT expired")
+                            log.d { "  ✓ Transaction $txnId is NOT expired" }
                         }
-                    } ?: log.debug("  ℹ Transaction $txnId has no expiry time")
+                    } ?: log.d { "  ℹ Transaction $txnId has no expiry time" }
                     transaction
                 },
                 onFailure = { error ->
-                    log.debug("❌ Failed to create transaction object for $txnId: ${error.javaClass.simpleName}")
+                    log.d { "❌ Failed to create transaction object for $txnId: ${error.javaClass.simpleName}" }
                     null
                 }
             )
         }
 
-        log.debug("=== createPendingTransactions END: ${pendingTransactions.size} transaction(s) ===")
+        log.d { "=== createPendingTransactions END: ${pendingTransactions.size} transaction(s) ===" }
         return pendingTransactions
     }
 
@@ -621,7 +616,7 @@ class OnPremiseAuthenticatorService(
     ): Result<PendingTransactionInfo> {
 
         return try {
-            log.entering()
+            log.v { "Entering" }
             // Get the specific transaction
             val transactionInfoResult = transactionResult.transactions.firstOrNull {
                 it.transactionId == transactionId
@@ -648,7 +643,7 @@ class OnPremiseAuthenticatorService(
 
                 if (authenticatorIdAttribute != null) {
                     if (!authenticatorIdAttribute.values.contains(_serverAuthenticatorId)) {
-                        log.error("Transaction $transactionId does not belong to authenticator $_serverAuthenticatorId")
+                        log.e { "Transaction $transactionId does not belong to authenticator $_serverAuthenticatorId" }
                         return Result.failure(
                             MFAServiceException.General(
                                 "Transaction $transactionId does not belong to authenticator $_serverAuthenticatorId"
@@ -711,7 +706,7 @@ class OnPremiseAuthenticatorService(
         } catch (e: Exception) {
             Result.failure(e)
         } finally {
-            log.exiting()
+            log.v { "Exiting" }
         }
     }
 
@@ -770,7 +765,7 @@ class OnPremiseAuthenticatorService(
                 "0${correlationValue}"
             }
         } catch (e: Exception) {
-            log.warn("Failed to calculate correlation value: ${e.javaClass.simpleName}")
+            log.w { "Failed to calculate correlation value: ${e.javaClass.simpleName}" }
             "00"
         }
     }
@@ -778,7 +773,7 @@ class OnPremiseAuthenticatorService(
     private fun createAdditionalData(attributeInfos: List<TransactionResult.AttributeInfo>): Map<TransactionAttribute, String> {
 
         return try {
-            log.entering()
+            log.v { "Entering" }
             val result = mutableMapOf<TransactionAttribute, String>()
             var transactionId: String? = null
 
@@ -835,7 +830,7 @@ class OnPremiseAuthenticatorService(
                             }
                         }
                     } catch (e: Exception) {
-                        log.warn("Failed to parse mmfa:request:extras JSON: ${e.javaClass.simpleName}")
+                        log.w { "Failed to parse mmfa:request:extras JSON: ${e.javaClass.simpleName}" }
                     }
                 }
 
@@ -858,7 +853,7 @@ class OnPremiseAuthenticatorService(
             }
             result
         } finally {
-            log.exiting()
+            log.v { "Exiting" }
         }
     }
 }
