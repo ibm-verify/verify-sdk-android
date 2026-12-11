@@ -443,10 +443,9 @@ fun `token refresh persists before returning success`() = runTest {
 - **Documentation:** See the [`docs`](../../docs) directory
 - **Examples:** See [`examples/mfa_demo`](../../examples/mfa_demo) for a complete implementation
 
-## Known Issues
+## Logging
 
-### Debug Logging
-Development trace output uses `log.debug()` (changed from `log.error()` in 3.2.13). Since 3.2.15 log statements no longer include tokens, response bodies or raw exception messages. Log-level control is limited to `NetworkHelper.logLevel` for HTTP traffic; see [`docs/LOGGING_REVIEW.md`](../../docs/LOGGING_REVIEW.md).
+The MFA module routes internal logs through `VerifyLogging` in `:sdk:core`. Use `VerifyLogging.level` and `VerifyLogging.sink` to configure log levels and custom destinations, and `NetworkHelper.logLevel` for HTTP traffic logs. See the Core SDK documentation for details.
 
 ---
 

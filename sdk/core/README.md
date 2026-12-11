@@ -52,6 +52,63 @@ val signature = KeystoreHelper.signData(
 - `VerifySdkException`: Base exception for all SDK errors
 - `AuthenticationException`: Authentication-specific errors with detailed error codes
 
+## Logging
+
+The SDK provides unified logging configuration through `VerifyLogging` in `com.ibm.security.verifysdk.core.logging`.
+
+```kotlin
+import com.ibm.security.verifysdk.core.logging.VerifyLogLevel
+import com.ibm.security.verifysdk.core.logging.VerifyLogging
+import com.ibm.security.verifysdk.core.logging.VerifyLogSink
+
+// Set global log level (VERBOSE, DEBUG, INFO, WARN, ERROR, NONE)
+// null = defer to backend (SLF4J provider if bound, otherwise logcat)
+VerifyLogging.level = VerifyLogLevel.DEBUG
+
+// Route SDK logs to host app logging tools (e.g., Timber, Crashlytics)
+VerifyLogging.sink = VerifyLogSink { level, tag, message, throwable ->
+    Timber.tag(tag).log(level.toPriority(), throwable, message)
+}
+```
+
+### HTTP Logging (`NetworkHelper`)
+
+HTTP traffic logging is controlled via `NetworkHelper.logLevel` and `NetworkHelper.logger`:
+
+```kotlin
+// Set HTTP capture level (NONE, INFO, HEADERS, BODY, ALL)
+NetworkHelper.logLevel = LogLevel.HEADERS
+
+// Setting VerifyLogging.level = VerifyLogLevel.NONE mutes both SDK component
+// and HTTP traffic logs at runtime without rebuilding the client.
+VerifyLogging.level = VerifyLogLevel.NONE
+```
+
+> **Security Note:** Sensitive headers (`Authorization`, `DPoP`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`) are automatically sanitized by the SDK. `LogLevel.ALL` and `LogLevel.BODY` should not be used in release builds.
+
+### Logging Policy
+
+| Level | Allowed | Never Logged |
+|---|---|---|
+| `ERROR` | Event and error type, authenticator ID, transaction ID, HTTP status code | Response/request bodies, server error JSON, raw exception messages |
+| `WARN` | Recoverable conditions, fallback actions | Same as ERROR |
+| `INFO` | Lifecycle milestones without sensitive parameters | Account names, URLs with query parameters |
+| `DEBUG` / `VERBOSE` | Tracing, lengths, counts, host names, key names | Bearer tokens, refresh tokens, OTP secrets/seeds, DPoP proofs, cookies |
+
+### Release ProGuard / R8 Rules
+
+For release builds in the host application, configure R8 to strip debug logs:
+
+```proguard
+# Strip verbose, debug, and info logs in release builds
+-assumenosideeffects class android.util.Log {
+    public static boolean isLoggable(java.lang.String, int);
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+}
+```
+
 ## Recent Improvements (v3.2.14)
 
 - **No Core SDK production code changed in this release.** Version 3.2.14 updates security-patched versions of build-tooling dependencies (Bouncy Castle, Jackson, Netty, FreeMarker, jsoup, Guava) in the root `build.gradle.kts`; none of them is a dependency of this module. See [`docs/releases/3.2.14.md`](../../docs/releases/3.2.14.md).
