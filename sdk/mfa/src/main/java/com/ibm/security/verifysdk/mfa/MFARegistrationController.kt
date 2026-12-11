@@ -185,9 +185,7 @@ class MFARegistrationController(private var data: String) {
                     }
             }
         } catch (t: Throwable) {
-            t.localizedMessage?.let { localizedMessage ->
-                log.error(localizedMessage)
-            }
+            log.error("Cloud registration attempt failed: ${t.javaClass.simpleName}")
         }
 
         try {
@@ -207,9 +205,7 @@ class MFARegistrationController(private var data: String) {
                     }
             }
         } catch (t: Throwable) {
-            t.localizedMessage?.let { localizedMessage ->
-                log.error(localizedMessage)
-            }
+            log.error("On-premise registration attempt failed: ${t.javaClass.simpleName}")
         }
 
         return Result.failure(MFARegistrationException.InvalidFormat())
