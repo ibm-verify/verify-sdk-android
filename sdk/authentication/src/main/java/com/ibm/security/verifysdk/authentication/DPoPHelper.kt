@@ -79,7 +79,6 @@ class DPoPHelper {
                 accessToken?.let {
                     val ath = generateAccessTokenHash(it)
                     jwtClaims.setClaim("ath", ath)
-                    logDebug(TAG) { "Access token hash (ath): $ath" }
                 }
 
                 val jws = JsonWebSignature()
@@ -92,7 +91,7 @@ class DPoPHelper {
                 jws.setHeader("typ", "dpop+jwt")
 
                 val jwt = jws.compactSerialization
-                logDebug(TAG) { "Generated DPoP token: $jwt" }
+                logDebug(TAG) { "Generated DPoP proof" }
                 jwt
             } catch (e: JoseException) {
                 throw RuntimeException("Failed to generate DPoP token", e)
