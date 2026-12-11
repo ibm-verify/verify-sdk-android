@@ -40,6 +40,15 @@ object NetworkHelper {
     @Volatile
     private var customEngine: HttpClientEngine? = null
 
+    /** Header names whose values are replaced by a placeholder in HTTP log output. */
+    internal val SENSITIVE_HEADERS = listOf(
+        "Authorization",
+        "Proxy-Authorization",
+        "DPoP",
+        "Cookie",
+        "Set-Cookie"
+    )
+
     var connectTimeoutMillis: Long = 15000L
     var requestTimeoutMillis: Long = 15000L
     var readTimeOutMillis: Long = 15000L
@@ -394,6 +403,9 @@ object NetworkHelper {
         install(Logging) {
             logger = this@NetworkHelper.logger
             level = this@NetworkHelper.logLevel
+            // Credentials must never reach the log, whatever the configured level is.
+            // This changes the log text only, never the request that is sent.
+            sanitizeHeader { header -> SENSITIVE_HEADERS.any { it.equals(header, ignoreCase = true) } }
         }
         install(ContentNegotiation) {
             json(Json {
