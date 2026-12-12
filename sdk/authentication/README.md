@@ -18,7 +18,12 @@ The IBM Verify Authentication SDK for Android is a comprehensive implementation 
 - **Browser-based Authentication** - Secure authentication via the system browser using Android App Links
 - **Custom Tabs Support** - Enhanced user experience with the Android Custom Tabs protocol, supported by Google Chrome, Mozilla Firefox, and Microsoft Edge
 
-## Recent Improvements (v3.2.14)
+## Recent Improvements (v3.2.15)
+
+- **Browser Auth Crash Fix**: Guarded against `ActivityNotFoundException` when launching custom tabs / browser for OAuth authorization. `singleTop` launch mode added to `AuthenticationActivity` and error `ISVSDKOP03` returned when browser launch fails.
+- **VerifyLogging Migration**: `DPoPHelper` migrated to lazy `VerifyLogger` calls without logging DPoP JWT proofs or token hashes. See [`docs/releases/3.2.15.md`](../../docs/releases/3.2.15.md).
+
+### (v3.2.14)
 
 - No Authentication SDK production code changed in this release. See [`docs/releases/3.2.14.md`](../../docs/releases/3.2.14.md).
 
