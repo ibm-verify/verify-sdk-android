@@ -34,11 +34,14 @@ import io.ktor.http.isSuccess
 import kotlinx.coroutines.launch
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
+import org.slf4j.Logger
+import org.slf4j.LoggerFactory
 import java.time.LocalDateTime
 import kotlin.experimental.or
 
 class RegistrationActivity : AppCompatActivity() {
 
+    private val log: Logger = LoggerFactory.getLogger(RegistrationActivity::class.java)
     private val fido2Api = Fido2Api()
     private val keyName = "61683285-900f-4bed-87e0-b83b5277ba93"
 
@@ -109,12 +112,12 @@ class RegistrationActivity : AppCompatActivity() {
                                     )
                                 }
                                 .onFailure {
-                                    println("Failure: $it.message")
+                                    log.error("Attestation options request failed", it)
                                 }
                         }
                     }
                     .onFailure {
-                        println("Failure: $it.message")
+                        log.error("WhoAmI request failed", it)
                         displayError("${it.message}")
                     }
             }
@@ -184,6 +187,7 @@ class RegistrationActivity : AppCompatActivity() {
                 authenticatorAssertionResponse
             )
                 .onSuccess {
+                    log.info("Attestation sent successfully")
                     val sharedPreferences =
                         getSharedPreferences(application.packageName, Context.MODE_PRIVATE)
                     with(sharedPreferences.edit()) {
@@ -201,6 +205,7 @@ class RegistrationActivity : AppCompatActivity() {
                     )
                 }
                 .onFailure {
+                    log.error("Attestation send failed", it)
                     displayError("${it.message}")
                 }
         }
