@@ -29,7 +29,11 @@ This Verify FIDO2 SDK for Android is well suited for developers of pure native m
 that wish to provision only device-bound keys in scenarios where the use of synchronized passkeys
 for example is not suitable.
 
-## Recent Improvements (v3.2.14)
+## Recent Improvements (v3.2.15)
+
+- **Logging cleanup**: `Fido2Api` no longer uses `println`. When the biometric prompt fails, only the error code is logged, at `WARN`, through the `VerifyLogger` facade in `:sdk:core`. The error message is not logged. No public API or behaviour changed. Logging can be controlled with `VerifyLogging` (see the [Core SDK README](../core/README.md#logging)). See [`docs/releases/3.2.15.md`](../../docs/releases/3.2.15.md).
+
+### (v3.2.14)
 
 - **Jackson 2.22.4**: the `jackson-core` and `jackson-dataformat-cbor` dependencies of this module are raised from 2.22.3 to 2.22.4 (patch release; includes the `jackson-core` fix for CVE-2026-89425). No FIDO2 SDK production code changed. See [`docs/releases/3.2.14.md`](../../docs/releases/3.2.14.md).
 
@@ -82,7 +86,7 @@ dependencyResolutionManagement {
 
 ```kotlin
 dependencies {
-    implementation("com.github.ibm-verify.verify-sdk-android:verify-sdk-fido2:3.2.14")
+    implementation("com.github.ibm-verify.verify-sdk-android:verify-sdk-fido2:3.2.15")
     ...
 }
 ```
