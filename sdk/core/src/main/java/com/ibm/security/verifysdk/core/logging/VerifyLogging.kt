@@ -64,7 +64,16 @@ fun interface VerifyLogSink {
  */
 object VerifyLogging {
 
-    /** Minimum level to log. `null` defers to the backend. See the class description. */
+    /**
+     * Minimum level to log for all SDK component loggers. `null` defers to the backend.
+     *
+     * ### Relationship with HTTP Traffic Logging:
+     * - Setting [level] to [VerifyLogLevel.NONE] acts as a master kill switch, muting all SDK component
+     *   logs as well as Ktor HTTP network traffic logs captured by
+     *   [com.ibm.security.verifysdk.core.helper.NetworkHelper], regardless of [com.ibm.security.verifysdk.core.helper.NetworkHelper.logLevel].
+     * - When [level] is active (e.g. `WARN`, `INFO`, `DEBUG`, or `null`), HTTP wire traffic capture detail
+     *   is independently controlled by [com.ibm.security.verifysdk.core.helper.NetworkHelper.logLevel].
+     */
     @Volatile
     var level: VerifyLogLevel? = null
 

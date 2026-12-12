@@ -56,7 +56,35 @@ object NetworkHelper {
     var connectTimeoutMillis: Long = 15000L
     var requestTimeoutMillis: Long = 15000L
     var readTimeOutMillis: Long = 15000L
+
+    /**
+     * Controls the detail level of HTTP wire traffic logging captured by Ktor's Logging plugin
+     * ([LogLevel.NONE], [LogLevel.INFO], [LogLevel.HEADERS], [LogLevel.BODY], [LogLevel.ALL]).
+     *
+     * ### Relationship with [com.ibm.security.verifysdk.core.logging.VerifyLogging.level]:
+     * - **Master Mute Precedence:** If [com.ibm.security.verifysdk.core.logging.VerifyLogging.level] is set to
+     *   [com.ibm.security.verifysdk.core.logging.VerifyLogLevel.NONE], all HTTP wire traffic logging is
+     *   **instantly muted** regardless of [logLevel].
+     * - **Independent Wire Control:** When [com.ibm.security.verifysdk.core.logging.VerifyLogging.level] is active
+     *   (e.g. `WARN`, `INFO`, `DEBUG`, or `null`), [logLevel] independently controls the amount of HTTP
+     *   metadata captured on the wire. For example, you can set `VerifyLogging.level = VerifyLogLevel.WARN`
+     *   and `NetworkHelper.logLevel = LogLevel.NONE` to silence HTTP wire logs while keeping SDK component error
+     *   and warning logs active.
+     * - **Internal Warnings:** Internal diagnostics emitted by [NetworkHelper] itself (such as insecure
+     *   logging warnings) route through [com.ibm.security.verifysdk.core.logging.VerifyLogger] and strictly follow
+     *   [com.ibm.security.verifysdk.core.logging.VerifyLogging.level].
+     *
+     * @see logger
+     * @see com.ibm.security.verifysdk.core.logging.VerifyLogging.level
+     */
     var logLevel = LogLevel.HEADERS
+
+    /**
+     * Destination logger for Ktor HTTP wire traffic logs.
+     * Defaults to [Logger.ANDROID] (Android Logcat under tag `ktor.client.HttpClient`).
+     *
+     * Note: Respects [com.ibm.security.verifysdk.core.logging.VerifyLogging.level] master mute (`NONE`).
+     */
     var logger = Logger.ANDROID
     var followRedirects = true
     var followSslRedirects = true

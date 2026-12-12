@@ -77,6 +77,79 @@ class NetworkHelperLoggingTest {
     }
 
     @Test
+    fun `VerifyLogging level NONE overrides NetworkHelper logLevel ALL`() = runBlocking {
+        val mockEngine = MockEngine {
+            respond(content = "{\"status\":\"ok\"}", status = HttpStatusCode.OK)
+        }
+        // NetworkHelper configured for maximum wire logging
+        NetworkHelper.logLevel = LogLevel.ALL
+        NetworkHelper.initialize(httpClientEngine = mockEngine)
+
+        // VerifyLogging master kill switch active
+        VerifyLogging.level = VerifyLogLevel.NONE
+        val client = NetworkHelper.getInstance
+
+        client.get("https://example.com/test")
+        assertTrue(
+            "HTTP wire traffic must be completely suppressed when VerifyLogging.level is NONE, even if NetworkHelper.logLevel is ALL",
+            loggedMessages.isEmpty()
+        )
+    }
+
+    @Test
+    fun `NetworkHelper logLevel NONE mutes HTTP wire traffic while VerifyLogger component logs pass`() = runBlocking {
+        val mockEngine = MockEngine {
+            respond(content = "OK", status = HttpStatusCode.OK)
+        }
+        val componentEvents = mutableListOf<String>()
+        VerifyLogging.sink = VerifyLogSink { _, _, message, _ -> componentEvents.add(message) }
+        VerifyLogging.level = VerifyLogLevel.DEBUG
+
+        // Mute HTTP wire logs specifically
+        NetworkHelper.logLevel = LogLevel.NONE
+        NetworkHelper.initialize(httpClientEngine = mockEngine)
+
+        val componentLogger = VerifyLogger("TestComponent", "TestComponent")
+        componentLogger.d { "Component diagnostic message" }
+        componentLogger.w { "Component warning message" }
+
+        val client = NetworkHelper.getInstance
+        client.get("https://example.com/test")
+
+        // Assert HTTP traffic is muted on NetworkHelper's testLogger
+        assertTrue("HTTP wire logs must be empty when NetworkHelper.logLevel is NONE", loggedMessages.isEmpty())
+        // Assert component logs were delivered through VerifyLogging
+        assertEquals(listOf("Component diagnostic message", "Component warning message"), componentEvents)
+    }
+
+    @Test
+    fun `VerifyLogging level WARN drops component debug logs while NetworkHelper logLevel HEADERS captures HTTP traffic`() = runBlocking {
+        val mockEngine = MockEngine {
+            respond(content = "OK", status = HttpStatusCode.OK)
+        }
+        val componentEvents = mutableListOf<String>()
+        VerifyLogging.sink = VerifyLogSink { _, _, message, _ -> componentEvents.add(message) }
+        // VerifyLogging set to WARN only
+        VerifyLogging.level = VerifyLogLevel.WARN
+
+        // NetworkHelper set to HEADERS
+        NetworkHelper.logLevel = LogLevel.HEADERS
+        NetworkHelper.initialize(httpClientEngine = mockEngine)
+
+        val componentLogger = VerifyLogger("TestComponent", "TestComponent")
+        componentLogger.d { "Filtered debug message" }
+        componentLogger.w { "Passed warning message" }
+
+        val client = NetworkHelper.getInstance
+        client.get("https://example.com/test")
+
+        // Component debug message dropped, warning message passed
+        assertEquals(listOf("Passed warning message"), componentEvents)
+        // HTTP wire traffic captured by NetworkHelper logger
+        assertTrue("HTTP headers should be logged by NetworkHelper", loggedMessages.isNotEmpty())
+    }
+
+    @Test
     fun `sensitive headers are sanitized in HTTP logs`() = runBlocking {
         val mockEngine = MockEngine {
             respond(
