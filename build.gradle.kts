@@ -67,8 +67,8 @@ plugins {
 }
 
 // used for release naming and in MFA SDK
-extra["versionName"] = "3.2.14"
-extra["versionCode"] = "132"
+extra["versionName"] = "3.2.15"
+extra["versionCode"] = "133"
 
 allprojects {
     val jacksonModules = listOf(
