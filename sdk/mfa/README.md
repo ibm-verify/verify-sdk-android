@@ -329,7 +329,7 @@ dependencies {
     implementation(project(":sdk:mfa"))
     
     // Required for push notifications
-    implementation(platform("com.google.firebase:firebase-bom:35.0.0"))
+    implementation(platform("com.google.firebase:firebase-bom:35.0.2"))
     implementation("com.google.firebase:firebase-messaging")
 }
 ```
@@ -420,7 +420,7 @@ fun `token refresh persists before returning success`() = runTest {
 
 ## Documentation
 
-- **Release Notes:** [`3.2.13`](../../docs/releases/3.2.13.md), [`3.2.12`](../../docs/releases/3.2.12.md), [`3.2.11`](../../docs/releases/3.2.11.md), [`3.2.10`](../../docs/releases/3.2.10.md), [`3.2.9`](../../docs/releases/3.2.9.md), [`3.2.8`](../../docs/releases/3.2.8.md)
+- **Release Notes:** [`3.2.15`](../../docs/releases/3.2.15.md), [`3.2.14`](../../docs/releases/3.2.14.md), [`3.2.13`](../../docs/releases/3.2.13.md), [`3.2.12`](../../docs/releases/3.2.12.md), [`3.2.11`](../../docs/releases/3.2.11.md), [`3.2.10`](../../docs/releases/3.2.10.md), [`3.2.9`](../../docs/releases/3.2.9.md), [`3.2.8`](../../docs/releases/3.2.8.md)
 - **SSL Certificate Bypass:** [`docs/SSL_CERTIFICATE_BYPASS.md`](../../docs/SSL_CERTIFICATE_BYPASS.md)
 
 ## Migration Notes
@@ -454,4 +454,4 @@ The MFA module routes internal logs through `VerifyLogging` in `:sdk:core`. Use 
 ---
 
 **Minimum Android SDK:** 29
-**Target Android SDK:** 36
+**Target Android SDK:** 37

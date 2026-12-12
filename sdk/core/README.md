@@ -6,7 +6,7 @@
 
 **Package:** `com.ibm.security.verifysdk.core`
 
-The IBM Verify Core SDK for Android provides common functionality and utilities used across all other SDK modules. It includes networking helpers, keystore management, logging extensions, and base exception classes.
+The IBM Verify Core SDK for Android provides common functionality and utilities used across the authentication, MFA and FIDO2 modules. It includes networking helpers, keystore management, logging extensions, and base exception classes.
 
 ## Key Components
 
@@ -231,11 +231,12 @@ See [`docs/SSL_CERTIFICATE_BYPASS.md`](../../docs/SSL_CERTIFICATE_BYPASS.md) for
 
 ## Dependencies
 
-The Core SDK is a dependency for all other SDK modules:
+The Core SDK is a dependency of these SDK modules:
 - `:sdk:authentication`
 - `:sdk:mfa`
 - `:sdk:fido2`
-- `:sdk:adaptive`
+
+`:sdk:adaptive` does not depend on the Core SDK.
 
 ## Requirements
 
