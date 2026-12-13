@@ -23,6 +23,7 @@ import org.slf4j.LoggerFactory
  * These tests verify that the lazy logging extensions work correctly
  * and only evaluate the message lambda when the log level is enabled.
  */
+@Suppress("DEPRECATION") // The helpers are deprecated but remain public API and must stay covered.
 @MediumTest
 @RunWith(AndroidJUnit4::class)
 internal class LoggerExtKtTest {
