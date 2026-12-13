@@ -1,8 +1,33 @@
-# This is a comment.
 # Each line is a file pattern followed by one or more owners.
+# The LAST matching pattern wins, so keep the specific rules below the default.
+# Multiple owners on one line means ANY ONE of them can satisfy the review,
+# so sensitive paths list a single, broader team to force review from outside
+# the day-to-day mobile team.
+#
+# Enforced only if the branch ruleset for main enables
+# "Require review from Code Owners" (and "Require approval of the most recent
+# reviewable push" so authors cannot approve their own changes).
 
-# These owners will be the default owners for everything in
-# the repo. Unless a later match takes precedence,
-# @global-owner1 and @global-owner2 will be requested for
-# review when someone opens a pull request.
-*   @chagemann
+# Default owners for everything in the repository.
+*                               @ibm-verify/verify-mobile-maintainers
+
+# CI/CD, release and supply-chain configuration.
+/.github/                       @ibm-verify/verify-mobile-maintainers
+
+# Build scripts, convention plugins, wrapper and dependency definitions.
+/build.gradle.kts               @ibm-verify/verify-mobile-maintainers
+/settings.gradle.kts            @ibm-verify/verify-mobile-maintainers
+/gradle.properties              @ibm-verify/verify-mobile-maintainers
+/build-logic/                   @ibm-verify/verify-mobile-maintainers
+/gradle/                        @ibm-verify/verify-mobile-maintainers
+/gradlew                        @ibm-verify/verify-mobile-maintainers
+/gradlew.bat                    @ibm-verify/verify-mobile-maintainers
+/jitpack.yml                    @ibm-verify/verify-mobile-maintainers
+
+# Security scanner, secret-detection and agent configuration.
+/.whitesource                   @ibm-verify/verify-mobile-maintainers
+/whitesource.config             @ibm-verify/verify-mobile-maintainers
+/.mendsastcli-config.json       @ibm-verify/verify-mobile-maintainers
+/.secrets.baseline              @ibm-verify/verify-mobile-maintainers
+/.pre-commit-config.yaml        @ibm-verify/verify-mobile-maintainers
+/AGENTS.md                      @ibm-verify/verify-mobile-maintainers
