@@ -3,35 +3,50 @@
 name: IBM Verify SDK release
 
 on:
-  # PR validation: build + unit tests + connected tests + documentation
+  # PR validation: build + unit tests + connected tests + documentation.
+  # Runs untrusted code (forks): read-only token, no secrets, read-only cache.
   pull_request:
     branches:
       - "main"
       - "release/**"
     types: [opened, synchronize, reopened]
 
-  # After merge to main: build + coverage + documentation + publish release
-  pull_request_target:
+  # After merge to main: build + coverage + documentation, then publish release.
+  # Replaces the former pull_request_target trigger: the workflow definition
+  # and the checked-out code are always the reviewed commit on main.
+  push:
     branches:
       - "main"
-    types: [closed]
 
 # Default permissions are read-only; jobs elevate as needed.
 permissions:
   contents: read
 
+# PRs: cancel superseded runs. main: never cancel an in-flight release.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # ----------------------------------------------------------
-  # PR: build + unit tests + connected tests + docs
+  # PR: build + unit tests + connected tests + docs (untrusted)
   # ----------------------------------------------------------
   pr_ci:
     name: Build + unit tests (+ connected tests)
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
 
     steps:
       - name: Code checkout
-        uses: actions/checkout@v4.1.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: Enable KVM
         run: |
@@ -40,7 +55,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Install Java
-        uses: actions/setup-java@v4.1.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: "17"
           distribution: "temurin"
@@ -48,8 +63,9 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
 
-      - name: Load Gradle cache
-        uses: actions/cache@v4
+      # Untrusted code may only read the cache, never write to it.
+      - name: Restore Gradle cache (read-only)
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.gradle/caches
@@ -67,7 +83,7 @@ jobs:
           ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest
 
       - name: Run connected tests
-        uses: reactivecircus/android-emulator-runner@v2.37.0
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 29
           arch: x86_64
@@ -80,40 +96,44 @@ jobs:
             adb shell setprop log.tag.LoggerExtKtTest DEBUG
             adb shell getprop log.tag.LoggerExtKtTest
             ./gradlew --no-daemon connectedDebugAndroidTest -Pci=true --stacktrace
-        
 
       - name: Store build outputs + reports
-        uses: actions/upload-artifact@v4.3.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pr-build-and-test
           path: |
             ./sdk/**/build/outputs/
             ./sdk/**/build/reports/
+          retention-days: 14
 
       - name: Store documentation
-        uses: actions/upload-artifact@v4.3.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pr-documentation
           path: |
             ./sdk/**/build/dokka/
+          retention-days: 14
 
   # ----------------------------------------------------------
-  # Merge to main: build + coverage + docs + publish release
+  # Merge to main: build + coverage + docs (no write access)
   # ----------------------------------------------------------
-  publish:
-    name: Merge - build, coverage, docs, publish release
-    if: github.event_name == 'pull_request_target' && github.event.pull_request.merged == true
+  build:
+    name: Merge - build, coverage, docs
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     permissions:
-      contents: write
-      packages: write
+      contents: read
 
     steps:
-      - name: Checkout merge commit (safe)
-        uses: actions/checkout@v4.1.1
+      - name: Checkout merge commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.merge_commit_sha }}
           fetch-depth: 0
+          persist-credentials: false
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: Enable KVM
         run: |
@@ -122,7 +142,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Install Java
-        uses: actions/setup-java@v4.1.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: "17"
           distribution: "temurin"
@@ -130,8 +150,9 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
 
-      - name: Load Gradle cache
-        uses: actions/cache@v4
+      # Only trusted code on main may write to the cache (saved at job end).
+      - name: Load Gradle cache (read/write)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.gradle/caches
@@ -150,7 +171,7 @@ jobs:
 
       # Keep emulator runner here since some setups generate coverage via instrumentation.
       - name: Generate Jacoco coverage report (merge)
-        uses: reactivecircus/android-emulator-runner@v2.37.0
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 29
           arch: x86_64
@@ -163,29 +184,6 @@ jobs:
             adb shell setprop log.tag.LoggerExtKtTest DEBUG
             adb shell getprop log.tag.LoggerExtKtTest
             ./gradlew --no-daemon :rootCoverageReport
-
-      - name: Store documentation
-        uses: actions/upload-artifact@v4.3.1
-        with:
-          name: documentation
-          path: |
-            ./sdk/**/build/dokka/
-
-      - name: Store maven-local artifacts
-        uses: actions/upload-artifact@v4.3.1
-        with:
-          name: maven-local
-          path: |
-            ~/.m2/repository/com/github/ibm-verify
-
-      - name: Store build outputs + reports
-        uses: actions/upload-artifact@v4.3.1
-        with:
-          name: build-and-reports
-          path: |
-            ./sdk/**/build/outputs/
-            ./sdk/**/build/reports/
-            ./build/reports/
 
       - name: Zip code coverage report
         run: |
@@ -206,36 +204,118 @@ jobs:
           done
           set -e
 
+      # Stage everything the publish job needs so it never has to rebuild
+      # or run untested build output.
+      - name: Stage release files
+        run: |
+          mkdir -p release-staging/aar release-staging/maven
+          cp ./sdk/*/build/outputs/aar/IBM-Verify-SDK_*_release.aar release-staging/aar/
+          cp ./sdk/IBM-Verify-SDK_code-coverage-report.zip release-staging/
+          cp -r ~/.m2/repository/com/github/ibm-verify/. release-staging/maven/
+
+      - name: Store release staging
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-staging
+          path: release-staging/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Store documentation
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: documentation
+          path: |
+            ./sdk/**/build/dokka/
+          retention-days: 30
+
+      - name: Store build outputs + reports
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-and-reports
+          path: |
+            ./sdk/**/build/outputs/
+            ./sdk/**/build/reports/
+            ./build/reports/
+          retention-days: 30
+
+  # ----------------------------------------------------------
+  # Merge to main: publish (only job with write access)
+  # ----------------------------------------------------------
+  publish:
+    name: Merge - publish release
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Configure required reviewers / branch restrictions on this environment.
+    environment: release
+    permissions:
+      contents: write # create release + tag
+      packages: write # GitHub Packages
+      id-token: write # build provenance attestation
+      attestations: write
+
+    steps:
+      - name: Checkout merge commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Install Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: "17"
+          distribution: "temurin"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+
+      - name: Download release staging
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-staging
+          path: release-staging
+
       - name: Publish to GitHub Packages (merge)
         run: ./gradlew publish
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Debug Maven Local
-        run: ls -R ~/.m2/repository/com/github/ibm-verify/
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            release-staging/aar/*.aar
+            release-staging/maven/**/*.aar
 
       - name: Create GitHub release (draft)
-        uses: softprops/action-gh-release@4634c16e79c963813287e889244c50009e7f0981
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           name: "Release from main"
           tag_name: "main-${{ github.sha }}"
           draft: true
           generate_release_notes: true
           files: |
-            ./sdk/**/build/outputs/aar/*.aar
-            /home/runner/.m2/repository/com/github/ibm-verify/**/*.aar
-            /home/runner/.m2/repository/com/github/ibm-verify/**/*.pom
-            /home/runner/.m2/repository/com/github/ibm-verify/**/*.module
-            /home/runner/.m2/repository/com/github/ibm-verify/**/*.jar
-            ./sdk/IBM-Verify-SDK_code-coverage-report.zip
+            release-staging/aar/*.aar
+            release-staging/maven/**/*.aar
+            release-staging/maven/**/*.pom
+            release-staging/maven/**/*.module
+            release-staging/maven/**/*.jar
+            release-staging/IBM-Verify-SDK_code-coverage-report.zip
 
   job_summary:
     name: Update job summary (on merge to main)
-    if: github.event_name == 'pull_request_target' && github.event.pull_request.merged == true
+    if: github.event_name == 'push'
     runs-on: ubuntu-22.04
+    timeout-minutes: 5
     needs: publish
+    permissions: {}
     steps:
       - name: Add markdown
         run: |
-          echo '## Build Summary :white_check_mark:' >> $GITHUB_STEP_SUMMARY
-          echo 'A PR was merged into **main** and the release pipeline ran.' >> $GITHUB_STEP_SUMMARY
+          echo '## Build Summary :white_check_mark:' >> "$GITHUB_STEP_SUMMARY"
+          echo 'A change was merged into **main** and the release pipeline ran.' >> "$GITHUB_STEP_SUMMARY"

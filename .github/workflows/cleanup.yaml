@@ -2,31 +2,37 @@ name: Cleanup old workflow runs
 
 on:
   schedule:
-    - cron: '0 18 * * *' # Runs daily at midnight UTC
+    - cron: '0 18 * * *' # Runs daily at 18:00 UTC
   workflow_dispatch:    # Allows manual triggering from GitHub UI
+
+# Read-only by default; the job elevates only what it needs.
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
 
 jobs:
   cleanup:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: write # delete workflow runs
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # No checkout needed: gh targets the repository explicitly.
+      GH_REPO: ${{ github.repository }}
     steps:
-      - name: Checkout the repository
-        uses: actions/checkout@v3
-
-      - name: Install jq
-        run: sudo apt-get install jq
-        
+      # jq and gh are preinstalled on GitHub-hosted Ubuntu runners.
       - name: List and delete old (>28 days) workflow runs
         run: |
           gh run list --limit 200 --json databaseId,createdAt,name,event |
           jq -r '[.[] | select((now - (.createdAt | fromdateiso8601)) > (28 * 24 * 60 * 60)) | select(.name | startswith("Release") | not) | select(.event != "pull_request")] | .[].databaseId' |
           xargs -I ID gh run delete ID
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: List and delete all failed workflow runs
         run: |
           gh run list --limit 200 --json databaseId,status,conclusion,name |
           jq -r '[.[] | select(.status == "completed" and .conclusion == "failure") | select(.name | startswith("Release") | not)] | .[].databaseId' |
           xargs -I ID gh run delete ID
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
