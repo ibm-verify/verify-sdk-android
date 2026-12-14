@@ -27,10 +27,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import org.slf4j.Logger
+import org.slf4j.LoggerFactory
 import kotlin.experimental.or
 
 class AuthenticationActivity : AppCompatActivity() {
 
+    private val log: Logger = LoggerFactory.getLogger(AuthenticationActivity::class.java)
     private val fido2Api = Fido2Api()
     private val keyName = "61683285-900f-4bed-87e0-b83b5277ba93"
     private val reasons = arrayListOf(
@@ -108,7 +111,7 @@ class AuthenticationActivity : AppCompatActivity() {
                     }
 
                     .onFailure {
-                        println("Failure: $it.message")
+                        log.error("Initiate assertion failed", it)
                         displayError("${it.message}")
                     }
             }
@@ -186,7 +189,7 @@ class AuthenticationActivity : AppCompatActivity() {
             authenticatorAssertionResponse
         )
             .onSuccess { assertionResultResponse ->
-                println("Success: $assertionResultResponse")
+                log.info("Assertion sent successfully")
 
                 withContext(Dispatchers.Main) {
                     val intent = Intent(
@@ -203,7 +206,7 @@ class AuthenticationActivity : AppCompatActivity() {
             }
 
             .onFailure {
-                println("Failure: ${it.message}")
+                log.error("Send assertion failed", it)
                 displayError("${it.message}")
             }
 

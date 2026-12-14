@@ -12,7 +12,7 @@ import org.junit.Test
 
 class OTPDescriptorTest {
 
-    private val baseSecret = "JBSWY3DPEHPK3PXP"
+    private val baseSecret = "JBSWY3DPEHPK3PXP" // pragma: allowlist secret
     private val fixedTimestamp = 1580608922L // 2020-02-02 02:02:02 UTC
 
     @Test
@@ -25,7 +25,7 @@ class OTPDescriptorTest {
     @Test
     fun generatePasscode_dashedSecret_generatesSamePasscodeAsStandardSecret() {
         val standardTotp = TOTPFactorInfo(secret = baseSecret, period = 30)
-        val dashedTotp = TOTPFactorInfo(secret = "JBSW-Y3DP-EHPK-3PXP", period = 30)
+        val dashedTotp = TOTPFactorInfo(secret = "JBSW-Y3DP-EHPK-3PXP", period = 30) // pragma: allowlist secret
 
         val expectedPasscode = standardTotp.generatePasscode(fixedTimestamp)
         val dashedPasscode = dashedTotp.generatePasscode(fixedTimestamp)
@@ -36,7 +36,7 @@ class OTPDescriptorTest {
     @Test
     fun generatePasscode_spacedSecret_generatesSamePasscodeAsStandardSecret() {
         val standardTotp = TOTPFactorInfo(secret = baseSecret, period = 30)
-        val spacedTotp = TOTPFactorInfo(secret = "JBSW Y3DP EHPK 3PXP", period = 30)
+        val spacedTotp = TOTPFactorInfo(secret = "JBSW Y3DP EHPK 3PXP", period = 30) // pragma: allowlist secret
 
         val expectedPasscode = standardTotp.generatePasscode(fixedTimestamp)
         val spacedPasscode = spacedTotp.generatePasscode(fixedTimestamp)
@@ -47,7 +47,7 @@ class OTPDescriptorTest {
     @Test
     fun generatePasscode_lowercaseSecret_generatesSamePasscodeAsStandardSecret() {
         val standardTotp = TOTPFactorInfo(secret = baseSecret, period = 30)
-        val lowercaseTotp = TOTPFactorInfo(secret = "jbswy3dpehpk3pxp", period = 30)
+        val lowercaseTotp = TOTPFactorInfo(secret = "jbswy3dpehpk3pxp", period = 30) // pragma: allowlist secret
 
         val expectedPasscode = standardTotp.generatePasscode(fixedTimestamp)
         val lowercasePasscode = lowercaseTotp.generatePasscode(fixedTimestamp)
@@ -57,8 +57,8 @@ class OTPDescriptorTest {
 
     @Test
     fun generatePasscode_paddedSecret_generatesSamePasscodeAsUnpaddedSecret() {
-        val unpaddedTotp = TOTPFactorInfo(secret = "MZXW6YTB", period = 30)
-        val paddedTotp = TOTPFactorInfo(secret = "MZXW6YTB====", period = 30)
+        val unpaddedTotp = TOTPFactorInfo(secret = "MZXW6YTB", period = 30) // pragma: allowlist secret
+        val paddedTotp = TOTPFactorInfo(secret = "MZXW6YTB====", period = 30) // pragma: allowlist secret
 
         val expectedPasscode = unpaddedTotp.generatePasscode(fixedTimestamp)
         val paddedPasscode = paddedTotp.generatePasscode(fixedTimestamp)
@@ -69,7 +69,7 @@ class OTPDescriptorTest {
     @Test
     fun generatePasscode_combinedFormattedSecret_generatesSamePasscodeAsStandardSecret() {
         val standardTotp = TOTPFactorInfo(secret = baseSecret, period = 30)
-        val combinedTotp = TOTPFactorInfo(secret = "  jbsw-y3dp \t ehpk-3pxp== \n", period = 30)
+        val combinedTotp = TOTPFactorInfo(secret = "  jbsw-y3dp \t ehpk-3pxp== \n", period = 30) // pragma: allowlist secret
 
         val expectedPasscode = standardTotp.generatePasscode(fixedTimestamp)
         val combinedPasscode = combinedTotp.generatePasscode(fixedTimestamp)
@@ -79,7 +79,7 @@ class OTPDescriptorTest {
 
     @Test
     fun generatePasscode_invalidCharacters_throwsMFAServiceExceptionGeneral() {
-        val invalidTotp = TOTPFactorInfo(secret = "JBSWY3DPEHPK3PX8", period = 30) // '8' is not in Base32 alphabet
+        val invalidTotp = TOTPFactorInfo(secret = "JBSWY3DPEHPK3PX8", period = 30) // '8' is not in Base32 alphabet // pragma: allowlist secret
 
         val exception = assertThrows(MFAServiceException.General::class.java) {
             invalidTotp.generatePasscode(fixedTimestamp)
@@ -93,7 +93,7 @@ class OTPDescriptorTest {
 
     @Test
     fun generatePasscode_uuidOrNonBase32Secret_throwsMFAServiceExceptionGeneral() {
-        val uuidSecretTotp = TOTPFactorInfo(secret = "8f9e1234-abcd-ef01-2345-6789abcdef01", period = 30)
+        val uuidSecretTotp = TOTPFactorInfo(secret = "8f9e1234-abcd-ef01-2345-6789abcdef01", period = 30) // pragma: allowlist secret
 
         val exception = assertThrows(MFAServiceException.General::class.java) {
             uuidSecretTotp.generatePasscode(fixedTimestamp)
@@ -151,7 +151,7 @@ class OTPDescriptorTest {
     @Test
     fun hotp_generatePasscode_withDashedSecret_generatesCorrectPasscodeAndIncrementsCounter() {
         val standardHotp = HOTPFactorInfo(secret = baseSecret)
-        val dashedHotp = HOTPFactorInfo(secret = "JBSW-Y3DP-EHPK-3PXP")
+        val dashedHotp = HOTPFactorInfo(secret = "JBSW-Y3DP-EHPK-3PXP") // pragma: allowlist secret
 
         val expectedCode1 = standardHotp.generatePasscode(incrementCounter = true)
         val dashedCode1 = dashedHotp.generatePasscode(incrementCounter = true)

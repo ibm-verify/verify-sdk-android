@@ -105,21 +105,13 @@ object AdaptiveContext : DefaultLifecycleObserver {
         // Check if the session ID has expired, based on session ID interval, and the timestamp at
         // which the session ID was generated. If so, create a new session ID.
         if (Date().time - renewSessionIdTimestamp.time > renewSessionIdInterval * 1000) {
-            val oldSessionId = sessionId
             sessionId = UUID.randomUUID().toString()
             renewSessionIdTimestamp = Date()
-
-            println(
-                "creating a new session identifier." +
-                        "\n\told: $oldSessionId" +
-                        "\n\tnew: $sessionId" +
-                        "\n\texpires: ${Date(renewSessionIdTimestamp.time + renewSessionIdInterval * 1000)}"
-            )
 
             try {
                 collectionService?.reset(sessionId = this.sessionId)
             } catch (e: Exception) {
-                println("Error: ${e.localizedMessage}")
+                // Intentionally ignored, as before. The previous println only wrote to stdout.
             }
         }
     }

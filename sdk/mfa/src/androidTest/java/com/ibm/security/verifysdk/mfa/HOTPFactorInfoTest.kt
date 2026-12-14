@@ -13,7 +13,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class HOTPFactorInfoTest {
 
-    private val secret = "ON6MJUIM4MXYVLN3"
+    private val secret = "ON6MJUIM4MXYVLN3" // pragma: allowlist secret
 
     @Test
     fun generatePasscode_happyPath_shouldGeneratePasscode() {

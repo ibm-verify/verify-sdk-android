@@ -10,7 +10,11 @@
 
 The adaptive component provides device assessment. Based on cloud risk policies, authentication and authorization challenges can be evaluated.
 
-## Recent Improvements (v3.2.14)
+## Recent Improvements (v3.2.15)
+
+- **No more `println` output**: `AdaptiveContext` no longer prints the old and new session identifier, the expiry time or an exception message to standard output. The exception is still ignored, as before. The Adaptive SDK does not depend on `:sdk:core`, so it does not use `VerifyLogger` and is not affected by `VerifyLogging`. No public API or behaviour changed. See [`docs/releases/3.2.15.md`](../../docs/releases/3.2.15.md).
+
+### (v3.2.14)
 
 - No Adaptive SDK production code changed in this release. See [`docs/releases/3.2.14.md`](../../docs/releases/3.2.14.md).
 

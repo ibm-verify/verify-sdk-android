@@ -16,7 +16,11 @@ The MFA (Multi-Factor Authentication) module provides comprehensive support for 
 - **Biometric Authentication** - Unified biometric factor (fingerprint/face recognition)
 - **User Presence** - Device-based authentication factors
 
-## Recent Improvements (v3.2.14)
+## Recent Improvements (v3.2.15)
+
+- **VerifyLogging Migration**: All internal logging in the MFA module is migrated to lazy `VerifyLogger` calls, removing credentials, tokens, full server response bodies, and raw exception messages. Log filtering is controlled globally via `VerifyLogging.level`. See [`docs/releases/3.2.15.md`](../../docs/releases/3.2.15.md).
+
+### (v3.2.14)
 
 - **Jackson 2.22.4**: the `jackson-core` and `jackson-dataformat-cbor` dependencies of this module are raised from 2.22.3 to 2.22.4 (patch release; includes the `jackson-core` fix for CVE-2026-89425). No MFA SDK production code changed. See [`docs/releases/3.2.14.md`](../../docs/releases/3.2.14.md).
 
@@ -325,7 +329,7 @@ dependencies {
     implementation(project(":sdk:mfa"))
     
     // Required for push notifications
-    implementation(platform("com.google.firebase:firebase-bom:35.0.0"))
+    implementation(platform("com.google.firebase:firebase-bom:35.0.2"))
     implementation("com.google.firebase:firebase-messaging")
 }
 ```
@@ -416,7 +420,7 @@ fun `token refresh persists before returning success`() = runTest {
 
 ## Documentation
 
-- **Release Notes:** [`3.2.13`](../../docs/releases/3.2.13.md), [`3.2.12`](../../docs/releases/3.2.12.md), [`3.2.11`](../../docs/releases/3.2.11.md), [`3.2.10`](../../docs/releases/3.2.10.md), [`3.2.9`](../../docs/releases/3.2.9.md), [`3.2.8`](../../docs/releases/3.2.8.md)
+- **Release Notes:** [`3.2.15`](../../docs/releases/3.2.15.md), [`3.2.14`](../../docs/releases/3.2.14.md), [`3.2.13`](../../docs/releases/3.2.13.md), [`3.2.12`](../../docs/releases/3.2.12.md), [`3.2.11`](../../docs/releases/3.2.11.md), [`3.2.10`](../../docs/releases/3.2.10.md), [`3.2.9`](../../docs/releases/3.2.9.md), [`3.2.8`](../../docs/releases/3.2.8.md)
 - **SSL Certificate Bypass:** [`docs/SSL_CERTIFICATE_BYPASS.md`](../../docs/SSL_CERTIFICATE_BYPASS.md)
 
 ## Migration Notes
@@ -443,12 +447,11 @@ fun `token refresh persists before returning success`() = runTest {
 - **Documentation:** See the [`docs`](../../docs) directory
 - **Examples:** See [`examples/mfa_demo`](../../examples/mfa_demo) for a complete implementation
 
-## Known Issues
+## Logging
 
-### Debug Logging
-Debug logs currently use `log.error()` for visibility during development. These will be changed to `log.debug()` in a future release.
+The MFA module routes internal logs through `VerifyLogging` in `:sdk:core`. Use `VerifyLogging.level` and `VerifyLogging.sink` to configure log levels and custom destinations, and `NetworkHelper.logLevel` for HTTP traffic logs. See the Core SDK documentation for details.
 
 ---
 
 **Minimum Android SDK:** 29
-**Target Android SDK:** 36
+**Target Android SDK:** 37

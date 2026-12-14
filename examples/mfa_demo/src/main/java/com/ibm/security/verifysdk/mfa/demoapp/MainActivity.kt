@@ -223,7 +223,7 @@ class MainActivity : FragmentActivity() {
 
             // Get the FCM token
             val token = task.result
-            log.info("FCM Token: $token")
+            log.debug("FCM Token retrieved (length: ${token.length})")
 
             // Save the token to SharedPreferences
             saveFcmToken(token)
@@ -356,7 +356,7 @@ class MainActivity : FragmentActivity() {
             IntentIntegrator.parseActivityResult(requestCode, resultCode, data)
         if (intentResult?.contents != null) {
             val qrCode = intentResult.contents
-            log.info("data: $qrCode")
+            log.debug("QR code scanned (length: ${qrCode.length})")
             lifecycleScope.launch {
                 updateUiState { copy(isLoading = true, errorMessage = null) }
 
@@ -488,7 +488,7 @@ class MainActivity : FragmentActivity() {
                             }
                         }
                         ?.onFailure { error ->
-                            log.info("Failure: $error")
+                            log.error("Failed to fetch next transaction: $error")
                             // Extract messageDescription from ErrorMessage if available
                             val errorMsg = try {
                                 error.message?.let { msg ->

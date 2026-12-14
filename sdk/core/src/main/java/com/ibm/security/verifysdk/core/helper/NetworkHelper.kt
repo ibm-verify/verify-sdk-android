@@ -4,7 +4,9 @@
 
 package com.ibm.security.verifysdk.core.helper
 
-import com.ibm.security.verifysdk.core.BuildConfig
+import com.ibm.security.verifysdk.core.logging.VerifyLogLevel
+import com.ibm.security.verifysdk.core.logging.VerifyLogging
+import com.ibm.security.verifysdk.core.logging.logger
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.HttpClientEngine
@@ -31,6 +33,8 @@ import kotlin.coroutines.cancellation.CancellationException
 @Suppress("MemberVisibilityCanBePrivate")
 object NetworkHelper {
 
+    private val log = logger(NetworkHelper::class.java)
+
     @Volatile
     private var client: HttpClient? = null
 
@@ -40,14 +44,57 @@ object NetworkHelper {
     @Volatile
     private var customEngine: HttpClientEngine? = null
 
+    /** Header names whose values are replaced by a placeholder in HTTP log output. */
+    internal val SENSITIVE_HEADERS = listOf(
+        "Authorization",
+        "Proxy-Authorization",
+        "DPoP",
+        "Cookie",
+        "Set-Cookie"
+    )
+
     var connectTimeoutMillis: Long = 15000L
     var requestTimeoutMillis: Long = 15000L
     var readTimeOutMillis: Long = 15000L
+
+    /**
+     * Controls the detail level of HTTP wire traffic logging captured by Ktor's Logging plugin
+     * ([LogLevel.NONE], [LogLevel.INFO], [LogLevel.HEADERS], [LogLevel.BODY], [LogLevel.ALL]).
+     *
+     * ### Relationship with [com.ibm.security.verifysdk.core.logging.VerifyLogging.level]:
+     * - **Master Mute Precedence:** If [com.ibm.security.verifysdk.core.logging.VerifyLogging.level] is set to
+     *   [com.ibm.security.verifysdk.core.logging.VerifyLogLevel.NONE], all HTTP wire traffic logging is
+     *   **instantly muted** regardless of [logLevel].
+     * - **Independent Wire Control:** When [com.ibm.security.verifysdk.core.logging.VerifyLogging.level] is active
+     *   (e.g. `WARN`, `INFO`, `DEBUG`, or `null`), [logLevel] independently controls the amount of HTTP
+     *   metadata captured on the wire. For example, you can set `VerifyLogging.level = VerifyLogLevel.WARN`
+     *   and `NetworkHelper.logLevel = LogLevel.NONE` to silence HTTP wire logs while keeping SDK component error
+     *   and warning logs active.
+     * - **Internal Warnings:** Internal diagnostics emitted by [NetworkHelper] itself (such as insecure
+     *   logging warnings) route through [com.ibm.security.verifysdk.core.logging.VerifyLogger] and strictly follow
+     *   [com.ibm.security.verifysdk.core.logging.VerifyLogging.level].
+     *
+     * @see logger
+     * @see com.ibm.security.verifysdk.core.logging.VerifyLogging.level
+     */
     var logLevel = LogLevel.HEADERS
+
+    /**
+     * Destination logger for Ktor HTTP wire traffic logs.
+     * Defaults to [Logger.ANDROID] (Android Logcat under tag `ktor.client.HttpClient`).
+     *
+     * Note: Respects [com.ibm.security.verifysdk.core.logging.VerifyLogging.level] master mute (`NONE`).
+     */
     var logger = Logger.ANDROID
     var followRedirects = true
     var followSslRedirects = true
     var customInterceptor: Interceptor? = null
+    /**
+     * Optional OkHttp logging interceptor supplied by the host application.
+     *
+     * Note: [customLoggingInterceptor] is configured directly on the underlying OkHttp client and
+     * is not subject to SDK header sanitization.
+     */
     var customLoggingInterceptor: HttpLoggingInterceptor? = null
     var certificatePinner: CertificatePinner? = null
 
@@ -368,8 +415,8 @@ object NetworkHelper {
 
     private fun buildClient(httpClientEngine: HttpClientEngine?): HttpClient {
 
-        if (!BuildConfig.DEBUG && logLevel == LogLevel.ALL) {
-            println("LogLevel.All should not be used in production!")
+        if (logLevel == LogLevel.ALL || logLevel == LogLevel.BODY) {
+            log.w { "LogLevel.$logLevel logs full HTTP message content and should not be used in production" }
         }
 
         return httpClientEngine?.let { engine ->
@@ -392,8 +439,18 @@ object NetworkHelper {
 
     private fun HttpClientConfig<*>.configureClient() {
         install(Logging) {
-            logger = this@NetworkHelper.logger
+            val configuredLogger = this@NetworkHelper.logger
+            logger = object : Logger {
+                override fun log(message: String) {
+                    if (VerifyLogging.level != VerifyLogLevel.NONE) {
+                        configuredLogger.log(message)
+                    }
+                }
+            }
             level = this@NetworkHelper.logLevel
+            // Credentials must never reach the log, whatever the configured level is.
+            // This changes the log text only, never the request that is sent.
+            sanitizeHeader { header -> SENSITIVE_HEADERS.any { it.equals(header, ignoreCase = true) } }
         }
         install(ContentNegotiation) {
             json(Json {

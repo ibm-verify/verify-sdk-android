@@ -150,7 +150,7 @@ class MainActivity : ComponentActivity() {
                 state = null,
                 activity = this@MainActivity
             ).onSuccess { code ->
-                log.info("--> Authorization code: $code")
+                log.debug("--> Authorization code received (length: ${code.length})")
                 onCodeReceived(code)
 
                 if (usePKCE) {
@@ -162,15 +162,15 @@ class MainActivity : ComponentActivity() {
                         codeVerifier
                     )
                         .onSuccess { token ->
-                            log.info("--> Token: $token")
+                            log.info("--> Token exchanged successfully (type: ${token.tokenType}, expiresIn: ${token.expiresIn})")
                         }
                         .onFailure {
-                            log.error("--> Error: $it")
+                            log.error("--> Error exchanging code for token", it)
                         }
                 }
             }
                 .onFailure {
-                    log.error("--> Error: $it")
+                    log.error("--> Error authorizing with browser", it)
                 }
         }
     }

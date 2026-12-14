@@ -3,6 +3,7 @@
 //
 package com.ibm.security.verifysdk.authentication
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -37,7 +38,9 @@ import androidx.core.net.toUri
  * - **`RESULT_OK`** — authorization succeeded; the `code` string extra contains the authorization
  *   code to exchange for tokens via [OAuthProvider.authorize].
  * - **`RESULT_CANCELED`** — the user dismissed the browser session or the redirect did not carry
- *   a `code` parameter.
+ *   a `code` parameter. If the browser could not be launched (no authorization `url`, no
+ *   browser able to handle the request, or launch not permitted), the result intent additionally
+ *   carries the [EXTRA_ERROR] string extra with the value [ERROR_LAUNCH_FAILED].
  *
  * @since 3.0.0
  */
@@ -88,13 +91,31 @@ class AuthenticationActivity : ComponentActivity() {
     }
 
     private fun launchCustomTab() {
+        if (url.isBlank()) {
+            // Resumed without an authorization url, e.g. a second instance created by the redirect.
+            failLaunch()
+            return
+        }
+
         val customTabsIntent = CustomTabsIntent.Builder()
             .setEphemeralBrowsingEnabled(ephemeralSession)
             .build()
         val launchIntent: Intent = customTabsIntent.intent
         launchIntent.data = url.toUri()
         launchIntent.putExtra(Intent.EXTRA_REFERRER, Uri.parse("android-app://${packageName}"))
-        startActivity(launchIntent)
+        try {
+            startActivity(launchIntent)
+        } catch (_: ActivityNotFoundException) {
+            failLaunch()
+        } catch (_: SecurityException) {
+            failLaunch()
+        }
+    }
+
+    /** Reports that the browser could not be launched to the caller without crashing the host app. */
+    private fun failLaunch() {
+        setResult(RESULT_CANCELED, Intent().putExtra(EXTRA_ERROR, ERROR_LAUNCH_FAILED))
+        finish()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -106,6 +127,12 @@ class AuthenticationActivity : ComponentActivity() {
     }
 
     companion object {
+        /** Result extra key describing why the flow ended with `RESULT_CANCELED`, when not a user cancellation. */
+        const val EXTRA_ERROR = "error"
+
+        /** Value of [EXTRA_ERROR] when the browser could not be launched. */
+        const val ERROR_LAUNCH_FAILED = "launch_failed"
+
         private const val KEY_AUTH_STARTED = "hasAuthenticationStarted"
         private const val KEY_CODE = "code"
     }

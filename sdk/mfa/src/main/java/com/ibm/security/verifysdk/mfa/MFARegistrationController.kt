@@ -4,12 +4,12 @@
 
 package com.ibm.security.verifysdk.mfa
 
+import com.ibm.security.verifysdk.core.logging.logger
 import com.ibm.security.verifysdk.core.serializer.DefaultJson
 import com.ibm.security.verifysdk.mfa.api.CloudRegistrationProvider
 import com.ibm.security.verifysdk.mfa.api.OnPremiseRegistrationProvider
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
-import org.slf4j.LoggerFactory
 
 /**
  * An instance you use to instantiate an [MFARegistrationDescriptor] to perform enrollment operations.
@@ -88,7 +88,7 @@ import org.slf4j.LoggerFactory
  */
 class MFARegistrationController(private var data: String) {
 
-    private val log = LoggerFactory.getLogger(javaClass)
+    private val log = logger(MFARegistrationController::class.java)
 
     /**
      * A Boolean value that indicates whether the authenticator will ignore SSL certificate challenges.
@@ -185,9 +185,7 @@ class MFARegistrationController(private var data: String) {
                     }
             }
         } catch (t: Throwable) {
-            t.localizedMessage?.let { localizedMessage ->
-                log.error(localizedMessage)
-            }
+            log.e { "Cloud registration attempt failed: ${t.javaClass.simpleName}" }
         }
 
         try {
@@ -207,9 +205,7 @@ class MFARegistrationController(private var data: String) {
                     }
             }
         } catch (t: Throwable) {
-            t.localizedMessage?.let { localizedMessage ->
-                log.error(localizedMessage)
-            }
+            log.e { "On-premise registration attempt failed: ${t.javaClass.simpleName}" }
         }
 
         return Result.failure(MFARegistrationException.InvalidFormat())

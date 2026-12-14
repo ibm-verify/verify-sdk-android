@@ -10,5 +10,6 @@ dependencies {
     "implementation"(libs.findLibrary("ktor-client-okhttp").get())
     "implementation"(libs.findLibrary("ktor-client-serialization").get())
     "implementation"(libs.findLibrary("ktor-serialization-kotlinx-json").get())
+    "testImplementation"(libs.findLibrary("ktor-client-mock").get())
     "androidTestImplementation"(libs.findLibrary("ktor-client-mock").get())
 }

@@ -20,7 +20,8 @@ class CloudTOTPEnrollableFactorTest {
     private val testEnabled = true
     private val testId = "totp-id-123"
     private val testAlgorithm = "SHA256"
-    private val testSecret = "JBSWY3DPEHPK3PXP"
+    // Generated at runtime so no secret literal is committed to source control.
+    private val testSecret = (1..16).map { "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".random() }.joinToString("")
     private val testDigits = 6
     private val testPeriod = 30
 

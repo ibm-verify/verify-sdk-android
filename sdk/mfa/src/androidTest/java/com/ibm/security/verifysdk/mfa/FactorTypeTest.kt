@@ -19,10 +19,16 @@ import java.util.UUID
 @RunWith(AndroidJUnit4::class)
 class FactorTypeTest {
 
+    private companion object {
+        // Well-known, non-production Base32 test vectors
+        const val TEST_TOTP_SECRET = "JBSWY3DPEHPK3PXP" // pragma: allowlist secret
+        const val TEST_HOTP_SECRET = "ON6MJUIM4MXYVLN3" // pragma: allowlist secret
+    }
+
     @Test
     fun totpFactorType_shouldCreateInstance() {
         // Given
-        val totpInfo = TOTPFactorInfo(secret = "JBSWY3DPEHPK3PXP")
+        val totpInfo = TOTPFactorInfo(secret = TEST_TOTP_SECRET)
 
         // When
         val factorType = FactorType.Totp(totpInfo)
@@ -36,7 +42,7 @@ class FactorTypeTest {
     @Test
     fun hotpFactorType_shouldCreateInstance() {
         // Given
-        val hotpInfo = HOTPFactorInfo(secret = "ON6MJUIM4MXYVLN3")
+        val hotpInfo = HOTPFactorInfo(secret = TEST_HOTP_SECRET)
 
         // When
         val factorType = FactorType.Hotp(hotpInfo)
@@ -79,7 +85,7 @@ class FactorTypeTest {
     fun totpFactorType_idProperty_shouldReturnTotpId() {
         // Given
         val customId = UUID.randomUUID()
-        val totpInfo = TOTPFactorInfo(id = customId, secret = "JBSWY3DPEHPK3PXP")
+        val totpInfo = TOTPFactorInfo(id = customId, secret = TEST_TOTP_SECRET)
         val factorType = FactorType.Totp(totpInfo)
 
         // When
@@ -93,7 +99,7 @@ class FactorTypeTest {
     fun hotpFactorType_idProperty_shouldReturnHotpId() {
         // Given
         val customId = UUID.randomUUID()
-        val hotpInfo = HOTPFactorInfo(id = customId, secret = "ON6MJUIM4MXYVLN3")
+        val hotpInfo = HOTPFactorInfo(id = customId, secret = TEST_HOTP_SECRET)
         val factorType = FactorType.Hotp(hotpInfo)
 
         // When
@@ -135,7 +141,7 @@ class FactorTypeTest {
     fun totpFactorType_displayNameProperty_shouldReturnTotpDisplayName() {
         // Given
         val customDisplayName = "Custom TOTP"
-        val totpInfo = TOTPFactorInfo(displayName = customDisplayName, secret = "JBSWY3DPEHPK3PXP")
+        val totpInfo = TOTPFactorInfo(displayName = customDisplayName, secret = TEST_TOTP_SECRET)
         val factorType = FactorType.Totp(totpInfo)
 
         // When
@@ -149,7 +155,7 @@ class FactorTypeTest {
     fun hotpFactorType_displayNameProperty_shouldReturnHotpDisplayName() {
         // Given
         val customDisplayName = "Custom HOTP"
-        val hotpInfo = HOTPFactorInfo(displayName = customDisplayName, secret = "ON6MJUIM4MXYVLN3")
+        val hotpInfo = HOTPFactorInfo(displayName = customDisplayName, secret = TEST_HOTP_SECRET)
         val factorType = FactorType.Hotp(hotpInfo)
 
         // When
@@ -190,7 +196,7 @@ class FactorTypeTest {
     @Test
     fun valueType_withTotpFactorType_shouldReturnTotpInfo() {
         // Given
-        val totpInfo = TOTPFactorInfo(secret = "JBSWY3DPEHPK3PXP")
+        val totpInfo = TOTPFactorInfo(secret = TEST_TOTP_SECRET)
         val factorType: FactorType = FactorType.Totp(totpInfo)
 
         // When
@@ -204,7 +210,7 @@ class FactorTypeTest {
     @Test
     fun valueType_withHotpFactorType_shouldReturnHotpInfo() {
         // Given
-        val hotpInfo = HOTPFactorInfo(secret = "ON6MJUIM4MXYVLN3")
+        val hotpInfo = HOTPFactorInfo(secret = TEST_HOTP_SECRET)
         val factorType: FactorType = FactorType.Hotp(hotpInfo)
 
         // When
@@ -246,7 +252,7 @@ class FactorTypeTest {
     @Test
     fun serialization_totpFactorType_shouldSerializeAndDeserialize() {
         // Given
-        val totpInfo = TOTPFactorInfo(secret = "JBSWY3DPEHPK3PXP")
+        val totpInfo = TOTPFactorInfo(secret = TEST_TOTP_SECRET)
         val factorType = FactorType.Totp(totpInfo)
         val json = Json { prettyPrint = true }
 
@@ -263,7 +269,7 @@ class FactorTypeTest {
     @Test
     fun serialization_hotpFactorType_shouldSerializeAndDeserialize() {
         // Given
-        val hotpInfo = HOTPFactorInfo(secret = "ON6MJUIM4MXYVLN3")
+        val hotpInfo = HOTPFactorInfo(secret = TEST_HOTP_SECRET)
         val factorType = FactorType.Hotp(hotpInfo)
         val json = Json { prettyPrint = true }
 
@@ -314,8 +320,8 @@ class FactorTypeTest {
     @Test
     fun sealedClass_shouldBeExhaustive() {
         // Given
-        val totpInfo = TOTPFactorInfo(secret = "JBSWY3DPEHPK3PXP")
-        val hotpInfo = HOTPFactorInfo(secret = "ON6MJUIM4MXYVLN3")
+        val totpInfo = TOTPFactorInfo(secret = TEST_TOTP_SECRET)
+        val hotpInfo = HOTPFactorInfo(secret = TEST_HOTP_SECRET)
         val biometricInfo = BiometricFactorInfo()
         val userPresenceInfo = UserPresenceFactorInfo()
 
@@ -341,8 +347,8 @@ class FactorTypeTest {
     fun equals_totpFactorType_withSameValues_shouldReturnTrue() {
         // Given
         val id = UUID.randomUUID()
-        val totpInfo1 = TOTPFactorInfo(id = id, secret = "JBSWY3DPEHPK3PXP")
-        val totpInfo2 = TOTPFactorInfo(id = id, secret = "JBSWY3DPEHPK3PXP")
+        val totpInfo1 = TOTPFactorInfo(id = id, secret = TEST_TOTP_SECRET)
+        val totpInfo2 = TOTPFactorInfo(id = id, secret = TEST_TOTP_SECRET)
         val factorType1 = FactorType.Totp(totpInfo1)
         val factorType2 = FactorType.Totp(totpInfo2)
 
@@ -354,8 +360,8 @@ class FactorTypeTest {
     fun hashCode_totpFactorType_withSameValues_shouldReturnSameHashCode() {
         // Given
         val id = UUID.randomUUID()
-        val totpInfo1 = TOTPFactorInfo(id = id, secret = "JBSWY3DPEHPK3PXP")
-        val totpInfo2 = TOTPFactorInfo(id = id, secret = "JBSWY3DPEHPK3PXP")
+        val totpInfo1 = TOTPFactorInfo(id = id, secret = TEST_TOTP_SECRET)
+        val totpInfo2 = TOTPFactorInfo(id = id, secret = TEST_TOTP_SECRET)
         val factorType1 = FactorType.Totp(totpInfo1)
         val factorType2 = FactorType.Totp(totpInfo2)
 
@@ -366,7 +372,7 @@ class FactorTypeTest {
     @Test
     fun copy_totpFactorType_shouldCreateNewInstance() {
         // Given
-        val totpInfo = TOTPFactorInfo(secret = "JBSWY3DPEHPK3PXP")
+        val totpInfo = TOTPFactorInfo(secret = TEST_TOTP_SECRET)
         val original = FactorType.Totp(totpInfo)
 
         // When
@@ -381,7 +387,7 @@ class FactorTypeTest {
     @Test
     fun copy_hotpFactorType_shouldCreateNewInstance() {
         // Given
-        val hotpInfo = HOTPFactorInfo(secret = "ON6MJUIM4MXYVLN3")
+        val hotpInfo = HOTPFactorInfo(secret = TEST_HOTP_SECRET)
         val original = FactorType.Hotp(hotpInfo)
 
         // When
@@ -396,7 +402,7 @@ class FactorTypeTest {
     @Test
     fun toString_shouldContainFactorTypeInformation() {
         // Given
-        val totpInfo = TOTPFactorInfo(secret = "JBSWY3DPEHPK3PXP")
+        val totpInfo = TOTPFactorInfo(secret = TEST_TOTP_SECRET)
         val factorType = FactorType.Totp(totpInfo)
 
         // When

@@ -32,6 +32,11 @@ import org.slf4j.Logger
  * @param tag The log tag
  * @param message Lambda that produces the log message (only evaluated if debug logging is enabled)
  */
+@Deprecated(
+    message = "Not controlled by VerifyLogging and bypasses the SDK's logging backend. " +
+        "Use your application's own logger. SDK logging is configured with VerifyLogging. " +
+        "May be removed in a future major release."
+)
 inline fun logDebug(tag: String, message: () -> String) {
     if (Log.isLoggable(tag, Log.DEBUG)) {
         Log.d(tag, message())
@@ -44,6 +49,11 @@ inline fun logDebug(tag: String, message: () -> String) {
  * @param tag The log tag
  * @param message Lambda that produces the log message (only evaluated if info logging is enabled)
  */
+@Deprecated(
+    message = "Not controlled by VerifyLogging and bypasses the SDK's logging backend. " +
+        "Use your application's own logger. SDK logging is configured with VerifyLogging. " +
+        "May be removed in a future major release."
+)
 inline fun logInfo(tag: String, message: () -> String) {
     if (Log.isLoggable(tag, Log.INFO)) {
         Log.i(tag, message())
@@ -56,6 +66,11 @@ inline fun logInfo(tag: String, message: () -> String) {
  * @param tag The log tag
  * @param message Lambda that produces the log message (only evaluated if warn logging is enabled)
  */
+@Deprecated(
+    message = "Not controlled by VerifyLogging and bypasses the SDK's logging backend. " +
+        "Use your application's own logger. SDK logging is configured with VerifyLogging. " +
+        "May be removed in a future major release."
+)
 inline fun logWarn(tag: String, message: () -> String) {
     if (Log.isLoggable(tag, Log.WARN)) {
         Log.w(tag, message())
@@ -68,6 +83,11 @@ inline fun logWarn(tag: String, message: () -> String) {
  * @param tag The log tag
  * @param message Lambda that produces the log message (only evaluated if error logging is enabled)
  */
+@Deprecated(
+    message = "Not controlled by VerifyLogging and bypasses the SDK's logging backend. " +
+        "Use your application's own logger. SDK logging is configured with VerifyLogging. " +
+        "May be removed in a future major release."
+)
 inline fun logError(tag: String, message: () -> String) {
     if (Log.isLoggable(tag, Log.ERROR)) {
         Log.e(tag, message())
@@ -81,6 +101,11 @@ inline fun logError(tag: String, message: () -> String) {
  * @param throwable The exception to log
  * @param message Lambda that produces the log message (only evaluated if error logging is enabled)
  */
+@Deprecated(
+    message = "Not controlled by VerifyLogging and bypasses the SDK's logging backend. " +
+        "Use your application's own logger. SDK logging is configured with VerifyLogging. " +
+        "May be removed in a future major release."
+)
 inline fun logError(tag: String, throwable: Throwable, message: () -> String) {
     if (Log.isLoggable(tag, Log.ERROR)) {
         Log.e(tag, message(), throwable)

@@ -5,34 +5,60 @@ on:
   schedule:
     - cron: "0 0 * * *"
 
-env: 
-  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  WS_APIKEY: ${{ secrets.WS_APIKEY }}
-  WS_USERKEY: ${{ secrets.WS_USERKEY }}
-  WS_PRODUCTNAME: ${{ secrets.WS_PRODUCTNAME }}
-  WS_PROJECTNAME: ${{ secrets.WS_PROJECTNAME }}
-  WS_WSS_URL: ${{ secrets.WS_WSS_URL }}
-  WS_GRADLE_AGGREGATEMODULES: true
+# Read-only by default; secrets are exposed to the scan step only (see below).
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  # Pinned Mend Unified Agent release. To upgrade: pick a new release at
+  # https://github.com/whitesource/unified-agent-distribution/releases and
+  # update both values (the digest is shown on the release asset).
+  WS_AGENT_VERSION: v26.11.1
+  WS_AGENT_SHA256: 2ce355165262153acbe1c5cc1d0a0392de30468b945af6db96b36c55b61450cf
 
 jobs:
   mend-scan:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          
+          persist-credentials: false
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
       - name: Setup Java
-        uses: actions/setup-java@v2
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: 17
           distribution: 'microsoft'
-          
-      - name: Download the mend scan jar
+
+      # Downloaded outside the workspace so the scan does not pick it up, from a
+      # pinned release, and verified against a pinned digest before it is run.
+      - name: Download and verify the mend scan jar
         run: |
-          curl -LJO https://unified-agent.s3.amazonaws.com/wss-unified-agent.jar
-      
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+            --output "$RUNNER_TEMP/wss-unified-agent.jar" \
+            "https://github.com/whitesource/unified-agent-distribution/releases/download/${WS_AGENT_VERSION}/wss-unified-agent.jar"
+          echo "${WS_AGENT_SHA256}  $RUNNER_TEMP/wss-unified-agent.jar" | sha256sum --check --strict -
+
+      # Secrets are scoped to this single step instead of the whole workflow.
       - name: Run the mend scan jar
+        env:
+          WS_APIKEY: ${{ secrets.WS_APIKEY }}
+          WS_USERKEY: ${{ secrets.WS_USERKEY }}
+          WS_PRODUCTNAME: ${{ secrets.WS_PRODUCTNAME }}
+          WS_PROJECTNAME: ${{ secrets.WS_PROJECTNAME }}
+          WS_WSS_URL: ${{ secrets.WS_WSS_URL }}
+          WS_GRADLE_AGGREGATEMODULES: true
         run: |
-          java -jar wss-unified-agent.jar -d ${{ github.workspace }}
+          java -jar "$RUNNER_TEMP/wss-unified-agent.jar" -d "$GITHUB_WORKSPACE"

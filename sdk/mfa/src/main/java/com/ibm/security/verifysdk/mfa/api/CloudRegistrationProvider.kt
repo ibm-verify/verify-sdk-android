@@ -7,14 +7,13 @@ package com.ibm.security.verifysdk.mfa.api
 import androidx.biometric.BiometricPrompt
 import com.ibm.security.verifysdk.authentication.model.TokenInfo
 import com.ibm.security.verifysdk.core.extension.camelToSnakeCase
-import com.ibm.security.verifysdk.core.extension.entering
-import com.ibm.security.verifysdk.core.extension.exiting
 import com.ibm.security.verifysdk.core.extension.replaceInPath
 import com.ibm.security.verifysdk.core.extension.snakeToCamelCase
 import com.ibm.security.verifysdk.core.extension.toJsonObject
 import com.ibm.security.verifysdk.core.helper.ContextHelper
 import com.ibm.security.verifysdk.core.helper.KeystoreHelper
 import com.ibm.security.verifysdk.core.helper.NetworkHelper
+import com.ibm.security.verifysdk.core.logging.logger
 import com.ibm.security.verifysdk.mfa.BiometricFactorInfo
 import com.ibm.security.verifysdk.mfa.EnrollableType
 import com.ibm.security.verifysdk.mfa.HashAlgorithmException
@@ -55,7 +54,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.json.JSONArray
 import org.json.JSONObject
-import org.slf4j.LoggerFactory
 import java.net.URL
 import java.util.UUID
 
@@ -216,7 +214,7 @@ class CloudRegistrationProvider(data: String) :
         }
     }
 
-    private val log = LoggerFactory.getLogger(javaClass)
+    private val log = logger(CloudRegistrationProvider::class.java)
 
     private val decoder = Json {
         encodeDefaults = true
@@ -294,7 +292,7 @@ class CloudRegistrationProvider(data: String) :
         skipTotpEnrollment: Boolean = true,
         httpClient: HttpClient = NetworkHelper.getInstance
     ): Result<CloudRegistrationProviderResultData> {
-        log.entering()
+        log.v { "Entering" }
         this.accountName = accountName
         this.pushToken = pushToken.orEmpty()
 
@@ -349,7 +347,7 @@ class CloudRegistrationProvider(data: String) :
         } catch (e: Throwable) {
             Result.failure(e)
         } finally {
-            log.exiting()
+            log.v { "Exiting" }
         }
     }
 
@@ -721,7 +719,7 @@ class CloudRegistrationProvider(data: String) :
                 )
             )
         } finally {
-            log.exiting()
+            log.v { "Exiting" }
         }
     }
 

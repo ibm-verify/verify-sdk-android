@@ -13,6 +13,7 @@ import com.ibm.security.verifysdk.core.extension.sha256
 import com.ibm.security.verifysdk.core.helper.BaseApi
 import com.ibm.security.verifysdk.core.helper.KeystoreHelper
 import com.ibm.security.verifysdk.core.helper.NetworkHelper
+import com.ibm.security.verifysdk.core.logging.logger
 import com.ibm.security.verifysdk.core.serializer.DefaultJson
 import com.ibm.security.verifysdk.fido2.BiometricAuthenticationException
 import com.ibm.security.verifysdk.fido2.COSEKey
@@ -57,6 +58,8 @@ import kotlin.time.ExperimentalTime
     ExperimentalStdlibApi::class,
 )
 class Fido2Api : BaseApi() {
+
+    private val log = logger(Fido2Api::class.java)
 
     /**
      * Creates a new key pair in the Android KeyStore.
@@ -398,7 +401,8 @@ class Fido2Api : BaseApi() {
                 }
 
                 is BiometricPromptResult.Failure -> {
-                    println("Error: ${authenticationResult.errorCode} - ${authenticationResult.errorMessage}")
+                    // Behaviour unchanged: no "sig" entry is added. Only the error code is logged.
+                    log.w { "Biometric prompt failed: errorCode=${authenticationResult.errorCode}" }
                 }
             }
         }
@@ -543,7 +547,8 @@ class Fido2Api : BaseApi() {
                 }
 
                 is BiometricPromptResult.Failure -> {
-                    println("Error: ${authenticationResult.errorCode} - ${authenticationResult.errorMessage}")
+                    // Behaviour unchanged: the signature stays empty. Only the error code is logged.
+                    log.w { "Biometric prompt failed: errorCode=${authenticationResult.errorCode}" }
                 }
             }
         }

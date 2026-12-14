@@ -16,10 +16,14 @@ import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.slf4j.Logger
+import org.slf4j.LoggerFactory
 
 
 @OptIn(ExperimentalEncodingApi::class)
 class AuthenticationResultActivity : AppCompatActivity() {
+
+    private val log: Logger = LoggerFactory.getLogger(AuthenticationResultActivity::class.java)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_authentication_result)
@@ -60,7 +64,7 @@ class AuthenticationResultActivity : AppCompatActivity() {
             fidoLoginDetailsJson["requestData"]?.jsonObject?.get("authData")?.jsonObject?.get("extensions")
                 ?.let { extensions ->
                     extensions.jsonObject.getValue("txAuthSimple").jsonPrimitive.let { txAuthSimple ->
-                        println("Transaction: $txAuthSimple")
+                        log.info("Transaction confirmation message: ${txAuthSimple.content}")
                         findViewById<TextView>(R.id.text_view_transaction).text =
                             txAuthSimple.content
                     }

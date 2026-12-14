@@ -4,11 +4,11 @@
 
 package com.ibm.security.verifysdk.mfa
 
-import android.util.Log
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.ibm.security.verifysdk.core.helper.NetworkHelper
+import com.ibm.security.verifysdk.core.logging.logger
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -231,6 +231,7 @@ interface MFARegistrationDescriptor<out Authenticator : MFAAuthenticatorDescript
         promptInfo: BiometricPrompt.PromptInfo,
         httpClient: HttpClient? = null
     ): Result<Unit> {
+        val log = logger(MFARegistrationDescriptor::class.java, "MFARegistrationDescriptor")
         return try {
             enrollBiometric(httpClient)
             Result.success(Unit)
@@ -266,14 +267,14 @@ interface MFARegistrationDescriptor<out Authenticator : MFAAuthenticatorDescript
                             errorCode: Int,
                             errString: CharSequence
                         ) {
-                            Log.e("MFARegistrationDescriptor", "onAuthenticationError: errorCode=$errorCode, errString=$errString, authenticationFailed=$authenticationFailed, continuation.isActive=${continuation.isActive}")
+                            log.e { "onAuthenticationError: errorCode=$errorCode, errString=$errString, authenticationFailed=$authenticationFailed, continuation.isActive=${continuation.isActive}" }
                             
                             // If authentication failed and user cancelled, signal retry
                             if (authenticationFailed &&
                                 (errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON ||
                                  errorCode == BiometricPrompt.ERROR_USER_CANCELED ||
                                  errorCode == BiometricPrompt.ERROR_CANCELED)) {
-                                Log.w("MFARegistrationDescriptor", "Signaling retry with device credential after failed authentication")
+                                log.w { "Signaling retry with device credential after failed authentication" }
                                 continuation.resume(
                                     Result.failure(
                                         MFARegistrationException.BiometricAuthenticationFailedRetryable(
@@ -282,7 +283,7 @@ interface MFARegistrationDescriptor<out Authenticator : MFAAuthenticatorDescript
                                     )
                                 )
                             } else {
-                                Log.d("MFARegistrationDescriptor", "Not signaling retry: authenticationFailed=$authenticationFailed, errorCode=$errorCode")
+                                log.d { "Not signaling retry: authenticationFailed=$authenticationFailed, errorCode=$errorCode" }
                                 continuation.resume(
                                     Result.failure(
                                         MFARegistrationException.BiometricAuthenticationCancelled(
@@ -298,7 +299,7 @@ interface MFARegistrationDescriptor<out Authenticator : MFAAuthenticatorDescript
                             // If this is the first failure, automatically cancel to trigger retry with device credential
                             if (!authenticationFailed) {
                                 authenticationFailed = true
-                                Log.w("MFARegistrationDescriptor", "First authentication failure - canceling to retry with device credential")
+                                log.w { "First authentication failure - canceling to retry with device credential" }
                                 // Cancel the prompt to trigger onAuthenticationError with ERROR_CANCELED
                                 prompt.cancelAuthentication()
                             }

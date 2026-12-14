@@ -47,16 +47,33 @@ import io.ktor.client.request.url
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.formUrlEncode
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 
 class MainActivity : ComponentActivity() {
 
     companion object {
         const val TAG = "DPoP-Demo"
         const val DPOP_KEY_ALIAS = "rsa-dpop-demo-key.com.ibm.security.verifysdk.dpop"
+        private val SENSITIVE_KEYS = setOf("access_token", "refresh_token", "id_token")
+    }
+
+    /** Returns the JSON response body with token values replaced, so it is safe to log. */
+    private fun redactTokens(body: String): String = try {
+        JsonObject(
+            Json.parseToJsonElement(body).jsonObject.mapValues { (key, value) ->
+                if (key in SENSITIVE_KEYS) JsonPrimitive("<redacted>") else value
+            }
+        ).toString()
+    } catch (e: Exception) {
+        "<non-JSON body, ${body.length} chars>"
     }
 
     private lateinit var customNetworkHelper: NetworkHelper
@@ -318,12 +335,15 @@ class MainActivity : ComponentActivity() {
                 setBody(formData.toList().formUrlEncode())
             }
 
+            val responseBody = redactTokens(response.bodyAsText())
+
             if (response.status.isSuccess()) {
                 tokenInfo = response.body()
                 accessToken.postValue(tokenInfo.accessToken)
-                Log.d(TAG, "DPoP token received successfully")
+                Log.d(TAG, "DPoP token received successfully: $responseBody")
                 Result.success(tokenInfo)
             } else {
+                Log.e(TAG, "Token request failed: ${response.status} $responseBody")
                 throw (Exception("HTTP error: ${response.status}"))
             }
         } catch (e: Exception) {

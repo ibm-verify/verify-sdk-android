@@ -46,7 +46,7 @@ class MFAFirebaseMessagingService : FirebaseMessagingService() {
      */
     override fun onNewToken(token: String) {
         super.onNewToken(token)
-        log.info("New FCM token generated: $token")
+        log.debug("New FCM token generated (length: ${token.length})")
         
         // Save the token to SharedPreferences
         saveFcmToken(token)
@@ -81,7 +81,7 @@ class MFAFirebaseMessagingService : FirebaseMessagingService() {
         
         // Check if message contains a data payload
         if (remoteMessage.data.isNotEmpty()) {
-            log.info("Message data payload: ${remoteMessage.data}")
+            log.debug("Message data payload keys: ${remoteMessage.data.keys}")
             
             // Handle data payload
             handleDataPayload(remoteMessage.data)
