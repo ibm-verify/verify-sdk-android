@@ -1,0 +1,138 @@
+name: "Mend SCA (pull requests)"
+
+# Dependency (SCA) scan of pull requests that change dependencies or the Gradle
+# build, with `mend dep`. Findings are uploaded to the Mend dashboard; the pull
+# request fails only if the Mend project policy is violated.
+#
+# This runs Gradle, and therefore the build scripts of the pull request, in the
+# same step that holds the Mend secrets. That is only acceptable for pull
+# requests from branches of this repository, which is why fork pull requests
+# are skipped (see the job condition). The nightly workflow (mend.yaml) scans
+# main regardless of this workflow.
+on:
+  pull_request:
+    branches:
+      - "main"
+      - "release/**"
+    types: [opened, synchronize, reopened]
+    paths:
+      - "gradle/libs.versions.toml"
+      - "gradle/verification-metadata.xml"
+      - "gradle/wrapper/gradle-wrapper.properties"
+      - "**/*.gradle.kts"
+      - ".github/workflows/mend-sca-pr.yaml"
+
+# Read-only by default; secrets are exposed to the scan step only (see below).
+permissions:
+  contents: read
+
+# One scan per pull request; a new push cancels the scan that is still running.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  mend-sca:
+    # Secrets are not available to pull requests from forks (and to Dependabot),
+    # so those are skipped instead of failing.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: 17
+          distribution: 'microsoft'
+
+      # `mend dep` does not run any pre-scan steps, so resolve the Gradle
+      # dependencies first. This runs with Gradle dependency verification on, so
+      # an incomplete gradle/verification-metadata.xml in the pull request is
+      # still caught here. No secrets are available to this step.
+      - name: Resolve Gradle dependencies
+        run: ./gradlew --no-daemon assembleDebug
+
+      # Same download and verification as the nightly scans (rolling URL,
+      # checksum published next to it). Installed outside the workspace so the
+      # scan does not pick it up.
+      - name: Download and verify the Mend CLI
+        run: |
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+            --output "$RUNNER_TEMP/mend" \
+            "https://downloads.mend.io/cli/linux_amd64/mend"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+            --output "$RUNNER_TEMP/mend.sha256" \
+            "https://downloads.mend.io/cli/linux_amd64/mend.sha256"
+          expected="$(cut -d ' ' -f 1 "$RUNNER_TEMP/mend.sha256")"
+          echo "${expected}  $RUNNER_TEMP/mend" | sha256sum --check --strict -
+          chmod +x "$RUNNER_TEMP/mend"
+
+      # The Mend CLI runs its own Gradle task that resolves more artifacts (for
+      # example .pom files) than a normal build, and these are not listed in
+      # gradle/verification-metadata.xml. Gradle would abort and `--strict`
+      # would fail the scan. Verification is therefore switched off for the
+      # scan only, through the runner's Gradle user home. The repository file
+      # is not changed, and the build above already ran with verification on.
+      - name: Disable Gradle dependency verification for the scan
+        run: |
+          mkdir -p "$HOME/.gradle"
+          echo "org.gradle.dependency.verification=off" >> "$HOME/.gradle/gradle.properties"
+
+      # Secrets are scoped to this single step instead of the whole workflow.
+      - name: Mend CLI Scan
+        env:
+          MEND_EMAIL: ${{ secrets.MEND_EMAIL }}
+          MEND_USER_KEY: ${{ secrets.MEND_USER_KEY }}
+          MEND_URL: https://ibmets.whitesourcesoftware.com
+          MEND_ORGNAME: ${{ secrets.MEND_ORGNAME }}
+          MEND_PRODUCTNAME: ${{ secrets.MEND_PRODUCTNAME }}
+          # One project for all pull requests (github.ref_name would be
+          # "<number>/merge" and create a project per pull request). Each scan
+          # replaces the previous pull request result in this project.
+          MEND_PROJECT: ${{ github.event.repository.name }}_PR
+          MEND_LOG_LEVEL: INFO
+          MEND_BASEDIR: ${{ github.workspace }}/.mend
+          MEND_REPORT: sca-results.json
+        # This repository is public, so the findings must not appear in the run
+        # log. The CLI always prints its result summary (vulnerability table) to
+        # the terminal and has no flag to turn that off, so all of its output is
+        # redirected to a file outside the workspace. Results go to the Mend
+        # dashboard (--update); the exit code shows whether the scan and policy
+        # check passed (9 = policy violation, which fails the pull request).
+        run: |
+          set +e
+          "$RUNNER_TEMP/mend" dep --update \
+            --scope "$MEND_ORGNAME//$MEND_PRODUCTNAME//$MEND_PROJECT" \
+            --export-results "$MEND_REPORT" \
+            --persist-logs \
+            --strict \
+            --fail-policy \
+            --non-interactive > "$RUNNER_TEMP/mend-sca.out" 2>&1
+          status=$?
+          set -e
+          echo "Mend scan finished with exit code ${status}. Console output is suppressed because the repository is public; see the Mend dashboard for results."
+          exit "$status"
+
+      # Only on failure, to troubleshoot the scan itself. The repository is
+      # public and artifacts are downloadable by any GitHub user, so the
+      # artifact is kept for one day only.
+      - name: Upload Mend logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mend-logs
+          path: ${{ github.workspace }}/.mend/logs/sca
+          retention-days: 1
+          if-no-files-found: ignore
