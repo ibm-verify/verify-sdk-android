@@ -81,16 +81,25 @@ jobs:
           MEND_LOG_LEVEL: INFO
           MEND_BASEDIR: ${{ github.workspace }}/.mend
           MEND_REPORT: sca-results.json
-        # This repository is public, so findings are not printed to the run log
-        # (no --print-to-console). Results go to the Mend dashboard (--update);
-        # the exit code shows whether the policy check passed.
+        # This repository is public, so the findings must not appear in the run
+        # log. The CLI always prints its result summary (vulnerability table) to
+        # the terminal and has no flag to turn that off, so all of its output is
+        # redirected to a file outside the workspace. Results go to the Mend
+        # dashboard (--update); the exit code shows whether the scan and policy
+        # check passed (9 = policy violation).
         run: |
+          set +e
           "$RUNNER_TEMP/mend" dep --update \
             --scope "$MEND_ORGNAME//$MEND_PRODUCTNAME//$MEND_PROJECT" \
             --export-results "$MEND_REPORT" \
             --persist-logs \
             --strict \
-            --fail-policy
+            --fail-policy \
+            --non-interactive > "$RUNNER_TEMP/mend-scan.out" 2>&1
+          status=$?
+          set -e
+          echo "Mend scan finished with exit code ${status}. Console output is suppressed because the repository is public; see the Mend dashboard for results."
+          exit "$status"
 
       # Only on failure, to troubleshoot the scan itself. The repository is
       # public and artifacts are downloadable by any GitHub user, so the
