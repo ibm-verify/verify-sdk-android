@@ -13,13 +13,6 @@ concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: false
 
-env:
-  # Pinned Mend Unified Agent release. To upgrade: pick a new release at
-  # https://github.com/whitesource/unified-agent-distribution/releases and
-  # update both values (the digest is shown on the release asset).
-  WS_AGENT_VERSION: v26.11.1
-  WS_AGENT_SHA256: 2ce355165262153acbe1c5cc1d0a0392de30468b945af6db96b36c55b61450cf
-
 jobs:
   mend-scan:
     runs-on: ubuntu-latest
@@ -42,23 +35,53 @@ jobs:
           java-version: 17
           distribution: 'microsoft'
 
-      # Downloaded outside the workspace so the scan does not pick it up, from a
-      # pinned release, and verified against a pinned digest before it is run.
-      - name: Download and verify the mend scan jar
+      # `mend dep` does not run any pre-scan steps, so resolve the Gradle
+      # dependencies first.
+      - name: Resolve Gradle dependencies
+        run: ./gradlew --no-daemon assembleDebug
+
+      # Mend publishes the CLI only at a rolling URL (no versioned downloads),
+      # so it is verified against the SHA-256 published next to it. This detects
+      # a corrupted or truncated download, but is not a pinned version.
+      # Installed outside the workspace so the scan does not pick it up.
+      - name: Download and verify the Mend CLI
         run: |
           curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
-            --output "$RUNNER_TEMP/wss-unified-agent.jar" \
-            "https://github.com/whitesource/unified-agent-distribution/releases/download/${WS_AGENT_VERSION}/wss-unified-agent.jar"
-          echo "${WS_AGENT_SHA256}  $RUNNER_TEMP/wss-unified-agent.jar" | sha256sum --check --strict -
+            --output "$RUNNER_TEMP/mend" \
+            "https://downloads.mend.io/cli/linux_amd64/mend"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+            --output "$RUNNER_TEMP/mend.sha256" \
+            "https://downloads.mend.io/cli/linux_amd64/mend.sha256"
+          expected="$(cut -d ' ' -f 1 "$RUNNER_TEMP/mend.sha256")"
+          echo "${expected}  $RUNNER_TEMP/mend" | sha256sum --check --strict -
+          chmod +x "$RUNNER_TEMP/mend"
 
       # Secrets are scoped to this single step instead of the whole workflow.
-      - name: Run the mend scan jar
+      - name: Mend CLI Scan
         env:
-          WS_APIKEY: ${{ secrets.WS_APIKEY }}
-          WS_USERKEY: ${{ secrets.WS_USERKEY }}
-          WS_PRODUCTNAME: ${{ secrets.WS_PRODUCTNAME }}
-          WS_PROJECTNAME: ${{ secrets.WS_PROJECTNAME }}
-          WS_WSS_URL: ${{ secrets.WS_WSS_URL }}
-          WS_GRADLE_AGGREGATEMODULES: true
+          MEND_EMAIL: ${{ secrets.MEND_EMAIL }}
+          MEND_USER_KEY: ${{ secrets.MEND_USER_KEY }}
+          MEND_URL: https://ibmets.whitesourcesoftware.com
+          MEND_ORGNAME: ${{ secrets.MEND_ORGNAME }}
+          MEND_PRODUCTNAME: ${{ secrets.MEND_PRODUCTNAME }}
+          MEND_PROJECT: ${{ github.event.repository.name }}_${{ github.ref_name }}
+          MEND_LOG_LEVEL: DEBUG
+          MEND_BASEDIR: ${{ github.workspace }}/.mend
+          MEND_REPORT: sca-results.json
         run: |
-          java -jar "$RUNNER_TEMP/wss-unified-agent.jar" -d "$GITHUB_WORKSPACE"
+          "$RUNNER_TEMP/mend" dep --update \
+            --scope "$MEND_ORGNAME//$MEND_PRODUCTNAME//$MEND_PROJECT" \
+            --export-results "$MEND_REPORT" \
+            --persist-logs \
+            --print-to-console \
+            --strict \
+            --fail-policy
+
+      # Optional: upload debug logs as artifact for troubleshooting
+      - name: Upload Mend logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mend-logs
+          path: ${{ github.workspace }}/.mend/logs/sca
+          if-no-files-found: ignore
