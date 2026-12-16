@@ -56,6 +56,19 @@ jobs:
           echo "${expected}  $RUNNER_TEMP/mend" | sha256sum --check --strict -
           chmod +x "$RUNNER_TEMP/mend"
 
+      # The Mend CLI runs its own Gradle task that resolves more artifacts (for
+      # example .pom files) than a normal build, and these are not listed in
+      # gradle/verification-metadata.xml. Gradle would abort and `--strict`
+      # would fail the scan. Verification is therefore switched off for the
+      # scan only, through the runner's Gradle user home. The repository file
+      # is not changed, and the build above (assembleDebug) already ran with
+      # verification on. The scan only reads dependency names and versions; it
+      # does not build or publish anything.
+      - name: Disable Gradle dependency verification for the scan
+        run: |
+          mkdir -p "$HOME/.gradle"
+          echo "org.gradle.dependency.verification=off" >> "$HOME/.gradle/gradle.properties"
+
       # Secrets are scoped to this single step instead of the whole workflow.
       - name: Mend CLI Scan
         env:
