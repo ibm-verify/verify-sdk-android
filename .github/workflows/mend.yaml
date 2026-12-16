@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  mend-scan:
+  mend-sca:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -95,7 +95,7 @@ jobs:
             --persist-logs \
             --strict \
             --fail-policy \
-            --non-interactive > "$RUNNER_TEMP/mend-scan.out" 2>&1
+            --non-interactive > "$RUNNER_TEMP/mend-sca.out" 2>&1
           status=$?
           set -e
           echo "Mend scan finished with exit code ${status}. Console output is suppressed because the repository is public; see the Mend dashboard for results."
