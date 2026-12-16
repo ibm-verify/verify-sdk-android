@@ -112,3 +112,82 @@ jobs:
           path: ${{ github.workspace }}/.mend/logs/sca
           retention-days: 1
           if-no-files-found: ignore
+
+  # SAST (source code) scan with `mend code`. Runs in parallel with the SCA job
+  # above and only on the schedule / manual trigger, never on push, so it cannot
+  # start or block a release build. It scans the source tree only; no Gradle
+  # build or compiled classes (--cf) are used.
+  mend-sast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Same download and verification as the SCA job (rolling URL, checksum
+      # published next to it). Installed outside the workspace so the scan does
+      # not pick it up.
+      - name: Download and verify the Mend CLI
+        run: |
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+            --output "$RUNNER_TEMP/mend" \
+            "https://downloads.mend.io/cli/linux_amd64/mend"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+            --output "$RUNNER_TEMP/mend.sha256" \
+            "https://downloads.mend.io/cli/linux_amd64/mend.sha256"
+          expected="$(cut -d ' ' -f 1 "$RUNNER_TEMP/mend.sha256")"
+          echo "${expected}  $RUNNER_TEMP/mend" | sha256sum --check --strict -
+          chmod +x "$RUNNER_TEMP/mend"
+
+      # Secrets are scoped to this single step instead of the whole workflow.
+      - name: Mend SAST scan
+        env:
+          MEND_EMAIL: ${{ secrets.MEND_EMAIL }}
+          MEND_USER_KEY: ${{ secrets.MEND_USER_KEY }}
+          MEND_URL: https://ibmets.whitesourcesoftware.com
+          MEND_ORGNAME: ${{ secrets.MEND_ORGNAME }}
+          MEND_PRODUCTNAME: ${{ secrets.MEND_PRODUCTNAME }}
+          # A separate project from the SCA scan, under the same product.
+          MEND_PROJECT: ${{ github.event.repository.name }}_${{ github.ref_name }}_SAST
+          MEND_LOG_LEVEL: INFO
+          # Outside the workspace so the scan does not analyse its own logs.
+          MEND_BASEDIR: ${{ runner.temp }}/mend-base
+        # This repository is public and SAST findings point at code locations,
+        # so all CLI output is redirected to a file and nothing is printed to
+        # the run log. Results go to the Mend dashboard. Exit code 9 means that
+        # findings violate the project policy; it is tolerated for now so the
+        # first results can be triaged. Any other non-zero exit code (invalid
+        # configuration, no supported language, engine failure, ...) fails the
+        # job. To enforce the policy, remove the exit code 9 handling below.
+        run: |
+          set +e
+          "$RUNNER_TEMP/mend" code --dir . \
+            --scope "$MEND_ORGNAME//$MEND_PRODUCTNAME//$MEND_PROJECT" \
+            --non-interactive > "$RUNNER_TEMP/mend-sast.out" 2>&1
+          status=$?
+          set -e
+          echo "Mend SAST scan finished with exit code ${status}. Console output is suppressed because the repository is public; see the Mend dashboard for results."
+          if [ "$status" -eq 9 ]; then
+            echo "Policy violations were found; not failing the job (informational mode)."
+            exit 0
+          fi
+          exit "$status"
+
+      # Only on failure, to troubleshoot the scan itself. The repository is
+      # public and artifacts are downloadable by any GitHub user, so the
+      # artifact is kept for one day only. The second path covers the case that
+      # the CLI ignores MEND_BASEDIR for SAST logs.
+      - name: Upload Mend SAST logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mend-sast-logs
+          path: |
+            ${{ runner.temp }}/mend-base/logs/sast
+            ${{ github.workspace }}/.mend/logs/sast
+          retention-days: 1
+          if-no-files-found: ignore
