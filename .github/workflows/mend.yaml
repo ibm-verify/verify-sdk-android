@@ -78,23 +78,28 @@ jobs:
           MEND_ORGNAME: ${{ secrets.MEND_ORGNAME }}
           MEND_PRODUCTNAME: ${{ secrets.MEND_PRODUCTNAME }}
           MEND_PROJECT: ${{ github.event.repository.name }}_${{ github.ref_name }}
-          MEND_LOG_LEVEL: DEBUG
+          MEND_LOG_LEVEL: INFO
           MEND_BASEDIR: ${{ github.workspace }}/.mend
           MEND_REPORT: sca-results.json
+        # This repository is public, so findings are not printed to the run log
+        # (no --print-to-console). Results go to the Mend dashboard (--update);
+        # the exit code shows whether the policy check passed.
         run: |
           "$RUNNER_TEMP/mend" dep --update \
             --scope "$MEND_ORGNAME//$MEND_PRODUCTNAME//$MEND_PROJECT" \
             --export-results "$MEND_REPORT" \
             --persist-logs \
-            --print-to-console \
             --strict \
             --fail-policy
 
-      # Optional: upload debug logs as artifact for troubleshooting
+      # Only on failure, to troubleshoot the scan itself. The repository is
+      # public and artifacts are downloadable by any GitHub user, so the
+      # artifact is kept for one day only.
       - name: Upload Mend logs
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mend-logs
           path: ${{ github.workspace }}/.mend/logs/sca
+          retention-days: 1
           if-no-files-found: ignore
