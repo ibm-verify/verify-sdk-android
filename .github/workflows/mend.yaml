@@ -151,8 +151,8 @@ jobs:
           MEND_URL: https://ibmets.whitesourcesoftware.com
           MEND_ORGNAME: ${{ secrets.MEND_ORGNAME }}
           MEND_PRODUCTNAME: ${{ secrets.MEND_PRODUCTNAME }}
-          # A separate project from the SCA scan, under the same product.
-          MEND_PROJECT: ${{ github.event.repository.name }}_${{ github.ref_name }}_SAST
+          # Same project name as the SCA scan, under the same product.
+          MEND_PROJECT: ${{ github.event.repository.name }}_${{ github.ref_name }}
           MEND_LOG_LEVEL: INFO
           # Outside the workspace so the scan does not analyse its own logs.
           MEND_BASEDIR: ${{ runner.temp }}/mend-base
